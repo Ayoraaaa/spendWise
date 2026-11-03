@@ -66,7 +66,7 @@ For more details, refer to the [System Architecture Documentation](docs/system-a
 The following diagram illustrates the database structure of SpendWise, including the six main tables and their relationships.
 
 <p align="center">
-  <img src="docs/spendwise-database-er-diagram.png" alt="SpendWise Database ER Diagram" width="850" />
+  <img src="docs/Spendwise - Database ER diagram copy.png" alt="SpendWise Database ER Diagram" width="850" />
 </p>
 
 ## 📚 Project Documentation
@@ -77,26 +77,6 @@ The following documents provide additional information about the design and deve
 - 🏛️ [System Architecture](docs/system-architecture.md) – Application architecture, backend modules, technology choices, and system design.
 - 🗺️ [Database ER Diagram](docs/Spendwise - Database ER diagram copy.png) – Visual representation of database tables and their relationships.
 - 🗃️ [Database Schema](database/schema.sql) – SQL scripts used to create the PostgreSQL database tables.
-
-## 📁 Project Structure
-
-```text
-spendwise/
-│
-├── frontend/
-│
-├── backend/
-│
-├── database/
-│   └── schema.sql
-│
-├── docs/
-│   ├── requirements.md
-│   ├── system-architecture.md
-│   └── spendwise-database-er-diagram.png
-│
-└── README.md
-```
 
 ## 🚀 Project Status
 
