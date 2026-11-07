@@ -1,0 +1,39 @@
+
+package main
+
+import (
+	"log"
+	"net/http"
+
+	"spendwise/backend/internal/database"
+
+	"github.com/gin-gonic/gin"
+)
+
+func main() {
+
+	// Connect to PostgreSQL
+	db, err := database.ConnectDB()
+	if err != nil {
+		log.Fatalf("Database connection failed: %v", err)
+	}
+	defer db.Close()
+
+	log.Println("Successfully connected to Neon PostgreSQL!")
+
+	// Create Gin router
+	router := gin.Default()
+
+	// Health check endpoint
+	router.GET("/health", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{
+			"status":  "success",
+			"message": "SpendWise API is running!",
+		})
+	})
+
+	// Start server
+	if err := router.Run(":8080"); err != nil {
+		log.Fatalf("Server failed to start: %v", err)
+	}
+}
