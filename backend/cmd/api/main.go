@@ -32,6 +32,27 @@ func main() {
 		})
 	})
 
+
+	router.GET("/health/db", func(c *gin.Context) {
+
+    // Check database connectivity
+    err := db.Ping(c.Request.Context())
+
+    if err != nil {
+        c.JSON(http.StatusServiceUnavailable, gin.H{
+            "status":  "error",
+            "message": "Database connection failed",
+        })
+        return
+    }
+
+    c.JSON(http.StatusOK, gin.H{
+        "status":  "success",
+        "message": "Database connection is healthy!",
+    })
+})
+
+
 	// Start server
 	if err := router.Run(":8080"); err != nil {
 		log.Fatalf("Server failed to start: %v", err)
