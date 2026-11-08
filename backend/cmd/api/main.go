@@ -30,6 +30,8 @@ func main() {
 
 	// Connect the registration endpoint to the Register handler.
 	authRoutes.POST("/register", handlers.Register(db))
+	//Connect the login endpoint to the Login handler.
+	authRoutes.POST("/login", handlers.Login(db))
 
 	// Health check endpoint
 	router.GET("/health", func(c *gin.Context) {
