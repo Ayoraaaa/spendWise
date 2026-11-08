@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"spendwise/backend/internal/database"
+	"spendwise/backend/internal/handlers"
 
 	"github.com/gin-gonic/gin"
 )
@@ -23,6 +24,12 @@ func main() {
 
 	// Create Gin router
 	router := gin.Default()
+
+	// Create a route group for authentication endpoints.
+	authRoutes := router.Group("/api/auth")
+
+	// Connect the registration endpoint to the Register handler.
+	authRoutes.POST("/register", handlers.Register(db))
 
 	// Health check endpoint
 	router.GET("/health", func(c *gin.Context) {
