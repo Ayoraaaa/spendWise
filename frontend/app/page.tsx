@@ -12,11 +12,10 @@ export default function Home() {
       <Sidebar />
 
       {/* Main dashboard content */}
-      <section className="min-w-0 w-full flex-1 p-8">
-
+      <section className="min-w-0 w-full flex-1 p-4 md:p-8">
         {/* Dashboard heading */}
         <div>
-          <h1 className="text-3xl font-bold text-foreground">
+          <h1 className="text-2xl font-bold text-foreground md:text-3xl">            
             Welcome to SpendWise
           </h1>
 
@@ -26,8 +25,7 @@ export default function Home() {
         </div>
 
         {/* Financial summary cards */}
-        <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
-
+        <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
           {/* Total money available */}
           <SummaryCard
             title="Total Balance"
