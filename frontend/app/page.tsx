@@ -12,7 +12,7 @@ export default function Home() {
       <Sidebar />
 
       {/* Main dashboard content */}
-      <section className="flex-1 p-8">
+      <section className="min-w-0 w-full flex-1 p-8">
 
         {/* Dashboard heading */}
         <div>
@@ -51,15 +51,18 @@ export default function Home() {
 
         </div>
 
-        {/* Display recent transactions below the summary cards */}
-        <div className="mt-8">
-          <TransactionList />
-        </div>
+        
+          {/* Arrange transactions and expense chart in a responsive layout */}
+          <div className="mt-8 grid grid-cols-1 gap-6 xl:grid-cols-2">
 
-        {/* Expense breakdown visualisation */}
-        <div className="mt-8">
-          <ExpenseChart />
-        </div>
+            {/* Recent transactions section */}
+            <TransactionList />
+
+            {/* Expense breakdown section */}
+            <ExpenseChart />
+
+          </div>
+
       </section>
     </main>
   );
