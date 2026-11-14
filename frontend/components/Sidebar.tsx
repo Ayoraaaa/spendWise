@@ -1,5 +1,6 @@
 
 import Image from "next/image";
+import UserProfile from "./UserProfile";
 import {
   ArrowLeftRight,
   Landmark,
@@ -64,26 +65,12 @@ export default function Sidebar() {
         </div>
       </nav>
 
-      {/* User profile section */}
-      <div className="border-t border-border pt-5">
-        <div className="flex items-center justify-center gap-3 md:justify-start">
-
-          {/* User avatar */}
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-background font-semibold text-primary">
-            A
-          </div>
-
-          {/* Hide profile details on compact screens */}
-          <div className="hidden min-w-0 md:block">
-            <p className="text-sm font-semibold text-foreground">
-              Account
-            </p>
-            <p className="text-xs text-muted">
-              Personal Finance
-            </p>
-          </div>
-        </div>
-      </div>
+    {/* User profile section */}
+    
+    <div className="border-t border-border pt-5">
+       {/* Display the authenticated user's profile. */}
+       <UserProfile />
+    </div>
 
     </aside>
   );
