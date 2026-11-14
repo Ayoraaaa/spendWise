@@ -1,0 +1,34 @@
+
+@import "tailwindcss";
+
+/* SpendWise light theme colour palette */
+:root {
+  --background: #F5F7F6;
+  --foreground: #172B27;
+  --card: #FFFFFF;
+  --primary: #15966B;
+  --muted: #64736D;
+  --border: #E5ECE8;
+  --expense: #D97757;
+}
+
+/* Make these colours available as Tailwind classes */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-primary: var(--primary);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-expense: var(--expense);
+
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+/* Apply the theme to the entire application */
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}

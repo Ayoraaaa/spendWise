@@ -6,6 +6,9 @@ import (
 	"net/http"
 
 	"spendwise/backend/internal/database"
+	"spendwise/backend/internal/handlers"
+	"spendwise/backend/internal/middleware"
+	"github.com/gin-contrib/cors"
 
 	"github.com/gin-gonic/gin"
 )
@@ -23,6 +26,30 @@ func main() {
 
 	// Create Gin router
 	router := gin.Default()
+
+	// Configure CORS to allow requests from the SpendWise frontend.
+	router.Use(cors.New(cors.Config{
+		// Allow requests from our local Next.js frontend.
+		AllowOrigins: []string{"http://localhost:3000"},
+
+		// Specify the HTTP methods our frontend can use.
+		AllowMethods: []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
+
+		// Allow the headers needed for API requests and authentication.
+		AllowHeaders: []string{"Origin", "Content-Type", "Authorization"},
+	}))
+
+	// Create a route group for authentication endpoints.
+	authRoutes := router.Group("/api/auth")
+
+	// Connect the registration endpoint to the Register handler.
+	authRoutes.POST("/register", handlers.Register(db))
+	//Connect the login endpoint to the Login handler.
+	authRoutes.POST("/login", handlers.Login(db))
+	// Connect the logout endpoint to the Logout handler.
+	authRoutes.GET("/me", middleware.Authenticate(db), handlers.Me(db))
+	// Connect the logout endpoint to the Logout handler.
+	authRoutes.POST("/logout", middleware.Authenticate(db), handlers.Logout(db))
 
 	// Health check endpoint
 	router.GET("/health", func(c *gin.Context) {
