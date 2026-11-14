@@ -228,4 +228,89 @@ func Login(db *pgxpool.Pool) gin.HandlerFunc {
 			},
 		})
 	}
+
 }
+// Me returns the details of the currently authenticated user.
+func Me(db *pgxpool.Pool) gin.HandlerFunc {
+	return func(c *gin.Context) {
+
+		// Retrieve the authenticated user's ID from the middleware context.
+		userID, exists := c.Get("userID")
+
+		// Stop if the middleware did not provide a user ID.
+		if !exists {
+			c.JSON(http.StatusUnauthorized, gin.H{
+				"error": "User authentication required",
+			})
+			return
+		}
+
+		// Store the user's public details retrieved from PostgreSQL.
+		var user struct {
+			ID    string `json:"id"`
+			Name  string `json:"name"`
+			Email string `json:"email"`
+		}
+
+		// Retrieve the user using the ID provided by the middleware.
+		err := db.QueryRow(
+			c.Request.Context(),
+			`SELECT id, name, email
+			 FROM users
+			 WHERE id = $1`,
+			userID,
+		).Scan(&user.ID, &user.Name, &user.Email)
+
+		// Handle errors when retrieving the user.
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"error": "Could not retrieve user details",
+			})
+			return
+		}
+
+		// Return the authenticated user's profile.
+		c.JSON(http.StatusOK, gin.H{
+			"user": user,
+		})
+	}
+}
+
+
+// Logout handles requests to end the user's current login session.
+func Logout(db *pgxpool.Pool) gin.HandlerFunc {
+	return func(c *gin.Context) {
+
+		// Read the Authorization header containing the session token.
+		authHeader := c.GetHeader("Authorization")
+
+		// Extract the session token after the Bearer prefix.
+		sessionToken := strings.TrimSpace(strings.TrimPrefix(authHeader, "Bearer "))
+
+		// Hash the token before searching for it in PostgreSQL.
+		tokenHash := services.HashSessionToken(sessionToken)
+
+		// Delete the matching session from the database.
+		_, err := db.Exec(
+			c.Request.Context(),
+			`DELETE FROM sessions
+			 WHERE token_hash = $1`,
+			tokenHash,
+		)
+
+		// Return an error if the session could not be deleted.
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"error": "Could not log out",
+			})
+			return
+		}
+
+		// Confirm that the user has successfully logged out.
+		c.JSON(http.StatusOK, gin.H{
+			"message": "Logout successful",
+		})
+	}
+}
+
+

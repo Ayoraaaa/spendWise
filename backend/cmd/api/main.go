@@ -7,6 +7,7 @@ import (
 
 	"spendwise/backend/internal/database"
 	"spendwise/backend/internal/handlers"
+	"spendwise/backend/internal/middleware"
 
 	"github.com/gin-gonic/gin"
 )
@@ -32,6 +33,10 @@ func main() {
 	authRoutes.POST("/register", handlers.Register(db))
 	//Connect the login endpoint to the Login handler.
 	authRoutes.POST("/login", handlers.Login(db))
+	// Connect the logout endpoint to the Logout handler.
+	authRoutes.GET("/me", middleware.Authenticate(db), handlers.Me(db))
+	// Connect the logout endpoint to the Logout handler.
+	authRoutes.POST("/logout", middleware.Authenticate(db), handlers.Logout(db))
 
 	// Health check endpoint
 	router.GET("/health", func(c *gin.Context) {
