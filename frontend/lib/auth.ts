@@ -69,9 +69,6 @@ export async function logoutUser(): Promise<void> {
     // Clear the locally stored session information.
     sessionStorage.removeItem("sessionToken");
     sessionStorage.removeItem("user");
-
-    // Redirect the browser to the login page.
-    window.location.href = "/login";
   }
 }
 
