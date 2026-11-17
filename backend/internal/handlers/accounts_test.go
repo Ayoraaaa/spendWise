@@ -491,3 +491,106 @@ func TestCreateAccountInvalidDecimal(t *testing.T) {
 		)
 	}
 }
+
+// TestCreateAccountBalanceExceedsLimit checks whether balances
+// exceeding the database limit are rejected.
+func TestCreateAccountBalanceExceedsLimit(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	// Create a fake database because invalid input should be rejected
+	// before any database operation takes place.
+	db := &fakeDB{}
+
+	// Send an amount that exceeds NUMERIC(12,2).
+	requestBody := `{
+        "name": "Savings Account",
+        "account_type": "savings",
+        "currency": "LKR",
+        "initial_balance": "10000000000.00"
+    }`
+
+	// Create a simulated HTTP request.
+	req := httptest.NewRequest(
+		http.MethodPost,
+		"/api/accounts",
+		strings.NewReader(requestBody),
+	)
+	req.Header.Set("Content-Type", "application/json")
+
+	// Create a recorder to capture the handler's response.
+	recorder := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(recorder)
+	c.Request = req
+	c.Set("userID", "user-123")
+
+	// Execute the account creation handler.
+	CreateAccount(db)(c)
+
+	// Confirm that the handler rejects the excessive balance.
+	if recorder.Code != http.StatusBadRequest {
+		t.Errorf(
+			"Expected status %d, got %d. Response: %s",
+			http.StatusBadRequest,
+			recorder.Code,
+			recorder.Body.String(),
+		)
+	}
+}
+
+// TestCreateAccountDefaultBalance checks whether a missing initial balance defaults to zero.
+func TestCreateAccountDefaultBalance(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	// Prepare a fake database with a successful insert response.
+	db := &fakeDB{
+		queryRow: &fakeRow{
+			data: []string{
+				"account-123",
+				"Main Savings",
+				"savings",
+				"LKR",
+				"0",
+				"2026-11-17 10:00:00+00",
+			},
+		},
+	}
+
+	// Send an account request without an initial_balance field.
+	requestBody := `{
+		"name": "Main Savings",
+		"account_type": "savings",
+		"currency": "LKR"
+	}`
+
+	// Create a simulated HTTP request.
+	req := httptest.NewRequest(
+		http.MethodPost,
+		"/api/accounts",
+		strings.NewReader(requestBody),
+	)
+	req.Header.Set("Content-Type", "application/json")
+
+	// Create a recorder to capture the response.
+	recorder := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(recorder)
+	c.Request = req
+	c.Set("userID", "user-123")
+
+	// Execute the account creation handler.
+	CreateAccount(db)(c)
+
+	// Confirm that the account was created successfully.
+	if recorder.Code != http.StatusCreated {
+		t.Fatalf(
+			"Expected status %d, got %d. Response: %s",
+			http.StatusCreated,
+			recorder.Code,
+			recorder.Body.String(),
+		)
+	}
+
+	// Confirm that the returned initial balance is zero.
+	if !strings.Contains(recorder.Body.String(), `"initial_balance":"0"`) {
+		t.Errorf("Expected initial balance to be 0, got: %s", recorder.Body.String())
+	}
+}
