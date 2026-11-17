@@ -1,4 +1,3 @@
-
 package main
 
 import (
@@ -8,6 +7,7 @@ import (
 	"spendwise/backend/internal/database"
 	"spendwise/backend/internal/handlers"
 	"spendwise/backend/internal/middleware"
+
 	"github.com/gin-contrib/cors"
 
 	"github.com/gin-gonic/gin"
@@ -50,6 +50,16 @@ func main() {
 	authRoutes.GET("/me", middleware.Authenticate(db), handlers.Me(db))
 	// Connect the logout endpoint to the Logout handler.
 	authRoutes.POST("/logout", middleware.Authenticate(db), handlers.Logout(db))
+	// Create a route group for account management endpoints.
+	accountRoutes := router.Group("/api/accounts")
+	// Connect the GetAccounts endpoint to the GetAccounts handler.
+	accountRoutes.GET("/", middleware.Authenticate(db), handlers.GetAccounts(db))
+	// Require authentication before accessing account endpoints.
+	accountRoutes.Use(middleware.Authenticate(db))
+	// Retrieve all accounts belonging to the authenticated user.
+	accountRoutes.GET("", handlers.GetAccounts(db))
+	// Create a new account for the authenticated user.
+	accountRoutes.POST("", handlers.CreateAccount(db))
 
 	// Health check endpoint
 	router.GET("/health", func(c *gin.Context) {
@@ -59,26 +69,24 @@ func main() {
 		})
 	})
 
-
 	router.GET("/health/db", func(c *gin.Context) {
 
-    // Check database connectivity
-    err := db.Ping(c.Request.Context())
+		// Check database connectivity
+		err := db.Ping(c.Request.Context())
 
-    if err != nil {
-        c.JSON(http.StatusServiceUnavailable, gin.H{
-            "status":  "error",
-            "message": "Database connection failed",
-        })
-        return
-    }
+		if err != nil {
+			c.JSON(http.StatusServiceUnavailable, gin.H{
+				"status":  "error",
+				"message": "Database connection failed",
+			})
+			return
+		}
 
-    c.JSON(http.StatusOK, gin.H{
-        "status":  "success",
-        "message": "Database connection is healthy!",
-    })
-})
-
+		c.JSON(http.StatusOK, gin.H{
+			"status":  "success",
+			"message": "Database connection is healthy!",
+		})
+	})
 
 	// Start server
 	if err := router.Run(":8080"); err != nil {
