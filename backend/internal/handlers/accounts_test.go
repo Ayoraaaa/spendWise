@@ -1,0 +1,493 @@
+package handlers
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/gin-gonic/gin"
+	"github.com/jackc/pgx/v5"
+)
+
+// fakeDB simulates the database for our handler tests.
+type fakeDB struct {
+	rows     pgx.Rows
+	queryErr error   // Simulate a query error if needed.
+	queryRow pgx.Row // Simulate a single row query if needed.
+}
+
+// Query simulates a database query and returns our fake rows.
+func (db *fakeDB) Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error) {
+	return db.rows, db.queryErr
+}
+
+// QueryRow simulates a database query that returns one row.
+func (db *fakeDB) QueryRow(ctx context.Context, sql string, args ...any) pgx.Row {
+	// Return a placeholder row; existing GET tests do not call this method.
+	return db.queryRow
+}
+
+// / fakeRow simulates a single row returned by PostgreSQL.
+type fakeRow struct {
+	// Store the account details returned by the simulated database.
+	data    []string
+	scanErr error // Simulate a scan error if needed.
+}
+
+// Scan copies the simulated account details into the handler variables.
+func (r *fakeRow) Scan(dest ...any) error {
+	// Check that the number of values matches the destinations.
+	if len(dest) != len(r.data) {
+		return pgx.ErrNoRows
+	}
+
+	// Copy each account value into its corresponding variable.
+	for i, value := range r.data {
+		target, ok := dest[i].(*string)
+
+		// Ensure the destination is a string variable.
+		if !ok {
+			return pgx.ErrNoRows
+		}
+
+		*target = value
+	}
+
+	return nil
+}
+
+// fakeRows simulates the rows returned by PostgreSQL.
+type fakeRows struct {
+	// Embed pgx.Rows to satisfy the remaining interface methods.
+	pgx.Rows
+
+	// Store the sample account records.
+	data [][]string
+
+	// Track the current row being processed.
+	current int
+}
+
+// Next moves to the next available account record.
+func (r *fakeRows) Next() bool {
+	r.current++
+	return r.current < len(r.data)
+}
+
+// Scan copies the current account values into the provided variables.
+func (r *fakeRows) Scan(dest ...any) error {
+	// Ensure the number of destination variables matches the row.
+	if len(dest) != len(r.data[r.current]) {
+		return pgx.ErrNoRows
+	}
+
+	// Copy each value into its corresponding string variable.
+	for i, value := range r.data[r.current] {
+		target, ok := dest[i].(*string)
+		if !ok {
+			return pgx.ErrNoRows
+		}
+
+		*target = value
+	}
+
+	return nil
+}
+
+// Err reports whether reading the rows produced an error.
+func (r *fakeRows) Err() error {
+	return nil
+}
+
+// Close simulates closing the database rows.
+func (r *fakeRows) Close() {}
+
+// TestGetAccounts verifies successful account retrieval.
+func TestGetAccounts(t *testing.T) {
+	// Use Gin's test mode.
+	gin.SetMode(gin.TestMode)
+
+	// Create a simulated authenticated user ID.
+	userID := "123e4567-e89b-12d3-a456-426614174000"
+
+	// Create a fake database with one sample account.
+	mockDB := &fakeDB{
+		rows: &fakeRows{
+			data: [][]string{
+				{
+					"account-123",
+					"Test Savings",
+					"savings",
+					"LKR",
+					"5000.00",
+					"2026-11-15 10:00:00+00",
+				},
+			},
+			current: -1,
+		},
+	}
+
+	// Create a test router.
+	router := gin.New()
+
+	// Register the handler with a simulated authenticated user.
+	router.GET("/accounts", func(c *gin.Context) {
+		// Simulate the user ID normally provided by authentication middleware.
+		c.Set("userID", userID)
+
+		// Execute the actual accounts handler.
+		GetAccounts(mockDB)(c)
+	})
+
+	// Create a simulated GET request.
+	request := httptest.NewRequest(http.MethodGet, "/accounts", nil)
+
+	// Record the HTTP response.
+	response := httptest.NewRecorder()
+
+	// Execute the request.
+	router.ServeHTTP(response, request)
+
+	// Verify that the API returns HTTP 200.
+	if response.Code != http.StatusOK {
+		t.Fatalf("Expected status 200, got %d", response.Code)
+	}
+
+	// Verify that the response contains the sample account.
+	if !strings.Contains(response.Body.String(), "Test Savings") {
+		t.Errorf("Expected Test Savings in response, got %s", response.Body.String())
+	}
+}
+
+// TestGetAccountsUnauthorized verifies that requests without an authenticated user are rejected.
+func TestGetAccountsUnauthorized(t *testing.T) {
+	// Use Gin's test mode.
+	gin.SetMode(gin.TestMode)
+
+	// Create a fake database.
+	mockDB := &fakeDB{}
+
+	// Create a test router.
+	router := gin.New()
+
+	// Register the handler without setting a user ID.
+	router.GET("/accounts", GetAccounts(mockDB))
+
+	// Create a simulated GET request.
+	request := httptest.NewRequest(http.MethodGet, "/accounts", nil)
+
+	// Record the HTTP response.
+	response := httptest.NewRecorder()
+
+	// Execute the request.
+	router.ServeHTTP(response, request)
+
+	// Verify that the API returns HTTP 401 Unauthorized.
+	if response.Code != http.StatusUnauthorized {
+		t.Fatalf("Expected status 401, got %d", response.Code)
+	}
+
+	// Verify that the response contains the unauthorized message.
+	if !strings.Contains(response.Body.String(), "Unauthorized") {
+		t.Errorf("Expected Unauthorized message, got %s", response.Body.String())
+	}
+}
+
+// TestGetAccountsDatabaseError verifies that database failures return HTTP 500.
+func TestGetAccountsDatabaseError(t *testing.T) {
+	// Use Gin's test mode.
+	gin.SetMode(gin.TestMode)
+
+	// Create a fake database that returns an error.
+	mockDB := &fakeDB{
+		queryErr: errors.New("simulated database failure"),
+	}
+
+	// Create a test router.
+	router := gin.New()
+
+	// Simulate an authenticated user.
+	router.GET("/accounts", func(c *gin.Context) {
+		// Set the user ID normally provided by authentication middleware.
+		c.Set("userID", "123e4567-e89b-12d3-a456-426614174000")
+
+		// Execute the actual accounts handler.
+		GetAccounts(mockDB)(c)
+	})
+
+	// Create a simulated GET request.
+	request := httptest.NewRequest(http.MethodGet, "/accounts", nil)
+
+	// Record the HTTP response.
+	response := httptest.NewRecorder()
+
+	// Execute the request.
+	router.ServeHTTP(response, request)
+
+	// Verify that the API returns HTTP 500.
+	if response.Code != http.StatusInternalServerError {
+		t.Fatalf("Expected status 500, got %d", response.Code)
+	}
+
+	// Verify that the expected error message is returned.
+	if !strings.Contains(response.Body.String(), "Could not retrieve accounts") {
+		t.Errorf("Expected database error message, got %s", response.Body.String())
+	}
+}
+
+// TestCreateAccount checks whether an account can be created successfully.
+func TestCreateAccount(t *testing.T) {
+	// Use Gin's test mode to avoid unnecessary debug output.
+	gin.SetMode(gin.TestMode)
+
+	// Prepare a fake database with a simulated account response.
+	db := &fakeDB{
+		queryRow: &fakeRow{
+			data: []string{
+				"account-123",
+				"Savings Account",
+				"savings",
+				"LKR",
+				"5000.00",
+				"2026-11-17 10:00:00+00",
+			},
+		},
+	}
+
+	// Prepare the account details sent by the frontend.
+	requestBody := `{
+		"name": "Savings Account",
+		"account_type": "savings",
+		"currency": "LKR",
+		"initial_balance": "5000.00"
+	}`
+
+	// Create a test HTTP request.
+	req := httptest.NewRequest(
+		http.MethodPost,
+		"/api/accounts",
+		strings.NewReader(requestBody),
+	)
+	req.Header.Set("Content-Type", "application/json")
+
+	// Create a response recorder to capture the handler response.
+	recorder := httptest.NewRecorder()
+
+	// Create a Gin context for the test request.
+	c, _ := gin.CreateTestContext(recorder)
+	c.Request = req
+
+	// Simulate an authenticated user.
+	c.Set("userID", "user-123")
+
+	// Execute the account creation handler.
+	CreateAccount(db)(c)
+
+	// Check whether the handler returned HTTP 201 Created.
+	if recorder.Code != http.StatusCreated {
+		t.Fatalf("Expected status %d, got %d. Response: %s",
+			http.StatusCreated,
+			recorder.Code,
+			recorder.Body.String(),
+		)
+	}
+
+	// Check whether the response contains the created account name.
+	if !strings.Contains(recorder.Body.String(), "Savings Account") {
+		t.Errorf("Expected response to contain account name, got: %s",
+			recorder.Body.String(),
+		)
+	}
+}
+
+// TestCreateAccountUnauthorized checks whether unauthenticated users are rejected.
+func TestCreateAccountUnauthorized(t *testing.T) {
+	// Use Gin's test mode.
+	gin.SetMode(gin.TestMode)
+
+	// Create a fake database.
+	db := &fakeDB{}
+
+	// Prepare a valid account creation request.
+	requestBody := `{
+		"name": "Savings Account",
+		"account_type": "savings",
+		"currency": "LKR",
+		"initial_balance": "5000.00"
+	}`
+
+	// Create a test HTTP request.
+	req := httptest.NewRequest(
+		http.MethodPost,
+		"/api/accounts",
+		strings.NewReader(requestBody),
+	)
+	req.Header.Set("Content-Type", "application/json")
+
+	// Capture the handler response.
+	recorder := httptest.NewRecorder()
+
+	// Create a Gin context.
+	c, _ := gin.CreateTestContext(recorder)
+	c.Request = req
+
+	// Do not set userID, simulating an unauthenticated request.
+
+	// Execute the account creation handler.
+	CreateAccount(db)(c)
+
+	// Verify that the handler rejects the request.
+	if recorder.Code != http.StatusUnauthorized {
+		t.Errorf("Expected status %d, got %d",
+			http.StatusUnauthorized,
+			recorder.Code,
+		)
+	}
+}
+
+// TestCreateAccountInvalidInput checks whether invalid account details are rejected.
+func TestCreateAccountInvalidInput(t *testing.T) {
+	// Use Gin's test mode.
+	gin.SetMode(gin.TestMode)
+
+	// Create a fake database.
+	db := &fakeDB{}
+
+	// Prepare a request with an unsupported account type.
+	requestBody := `{
+		"name": "Savings Account",
+		"account_type": "unsupported",
+		"currency": "LKR",
+		"initial_balance": "5000.00"
+	}`
+
+	// Create a test HTTP request.
+	req := httptest.NewRequest(
+		http.MethodPost,
+		"/api/accounts",
+		strings.NewReader(requestBody),
+	)
+	req.Header.Set("Content-Type", "application/json")
+
+	// Capture the handler response.
+	recorder := httptest.NewRecorder()
+
+	// Create a Gin context.
+	c, _ := gin.CreateTestContext(recorder)
+	c.Request = req
+
+	// Simulate an authenticated user.
+	c.Set("userID", "user-123")
+
+	// Execute the account creation handler.
+	CreateAccount(db)(c)
+
+	// Verify that invalid input is rejected.
+	if recorder.Code != http.StatusBadRequest {
+		t.Errorf("Expected status %d, got %d. Response: %s",
+			http.StatusBadRequest,
+			recorder.Code,
+			recorder.Body.String(),
+		)
+	}
+}
+
+// TestCreateAccountDatabaseError checks how the handler handles database failures.
+func TestCreateAccountDatabaseError(t *testing.T) {
+	// Use Gin's test mode.
+	gin.SetMode(gin.TestMode)
+
+	// Configure the fake database to return an error during insertion.
+	db := &fakeDB{
+		queryRow: &fakeRow{
+			scanErr: errors.New("simulated database error"),
+		},
+	}
+
+	// Prepare valid account details.
+	requestBody := `{
+		"name": "Savings Account",
+		"account_type": "savings",
+		"currency": "LKR",
+"initial_balance": "5000.00"	}`
+
+	// Create a test HTTP request.
+	req := httptest.NewRequest(
+		http.MethodPost,
+		"/api/accounts",
+		strings.NewReader(requestBody),
+	)
+	req.Header.Set("Content-Type", "application/json")
+
+	// Capture the handler response.
+	recorder := httptest.NewRecorder()
+
+	// Create a Gin context.
+	c, _ := gin.CreateTestContext(recorder)
+	c.Request = req
+
+	// Simulate an authenticated user.
+	c.Set("userID", "user-123")
+
+	// Execute the account creation handler.
+	CreateAccount(db)(c)
+
+	// Verify that the handler returns an internal server error.
+	if recorder.Code != http.StatusInternalServerError {
+		t.Errorf("Expected status %d, got %d. Response: %s",
+			http.StatusInternalServerError,
+			recorder.Code,
+			recorder.Body.String(),
+		)
+	}
+}
+
+// TestCreateAccountInvalidDecimal checks whether excessive decimal places are rejected.
+func TestCreateAccountInvalidDecimal(t *testing.T) {
+	// Use Gin's test mode.
+	gin.SetMode(gin.TestMode)
+
+	// Create a fake database.
+	db := &fakeDB{}
+
+	// Provide a balance with three decimal places.
+	requestBody := `{
+		"name": "Savings Account",
+		"account_type": "savings",
+		"currency": "LKR",
+		"initial_balance": "5000.123"
+	}`
+
+	// Create a test HTTP request.
+	req := httptest.NewRequest(
+		http.MethodPost,
+		"/api/accounts",
+		strings.NewReader(requestBody),
+	)
+	req.Header.Set("Content-Type", "application/json")
+
+	// Capture the handler response.
+	recorder := httptest.NewRecorder()
+
+	// Create a Gin context.
+	c, _ := gin.CreateTestContext(recorder)
+	c.Request = req
+
+	// Simulate an authenticated user.
+	c.Set("userID", "user-123")
+
+	// Execute the account creation handler.
+	CreateAccount(db)(c)
+
+	// Verify that excessive decimal places are rejected.
+	if recorder.Code != http.StatusBadRequest {
+		t.Errorf("Expected status %d, got %d. Response: %s",
+			http.StatusBadRequest,
+			recorder.Code,
+			recorder.Body.String(),
+		)
+	}
+}
