@@ -323,3 +323,68 @@ func CreateAccount(db AccountDB) gin.HandlerFunc {
 		})
 	}
 }
+
+// GetAccountByID retrieves one account belonging to the authenticated user.
+func GetAccountByID(db AccountDB) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		// Get the authenticated user's ID from the middleware.
+		userID, exists := c.Get("userID")
+		if !exists {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+			return
+		}
+
+		// Get the account ID from the URL parameter.
+		accountID := c.Param("id")
+
+		// Store the account details returned by the database.
+		var (
+			id             string
+			name           string
+			accountType    string
+			currency       string
+			initialBalance string
+			createdAt      string
+		)
+
+		// Retrieve the account only if it belongs to the authenticated user.
+		err := db.QueryRow(
+			c.Request.Context(),
+			`SELECT id::text, name, account_type, currency,
+				initial_balance::text, created_at::text
+			 FROM accounts
+			 WHERE id = $1 AND user_id = $2`,
+			accountID,
+			userID,
+		).Scan(
+			&id,
+			&name,
+			&accountType,
+			&currency,
+			&initialBalance,
+			&createdAt,
+		)
+
+		// Return 404 if the account does not exist or belongs to another user.
+		if err == pgx.ErrNoRows {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Account not found"})
+			return
+		}
+
+		// Return an error if the database query fails unexpectedly.
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not retrieve account"})
+			return
+		}
+
+		// Return the retrieved account.
+		c.JSON(http.StatusOK, gin.H{"account": gin.H{
+			"id":              id,
+			"name":            name,
+			"account_type":    accountType,
+			"currency":        currency,
+			"initial_balance": initialBalance,
+			"created_at":      createdAt,
+		}})
+	}
+}
