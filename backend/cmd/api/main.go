@@ -52,14 +52,21 @@ func main() {
 	authRoutes.POST("/logout", middleware.Authenticate(db), handlers.Logout(db))
 	// Create a route group for account management endpoints.
 	accountRoutes := router.Group("/api/accounts")
-	// Connect the GetAccounts endpoint to the GetAccounts handler.
-	accountRoutes.GET("/", middleware.Authenticate(db), handlers.GetAccounts(db))
-	// Require authentication before accessing account endpoints.
+
+	// Require authentication for all account endpoints.
 	accountRoutes.Use(middleware.Authenticate(db))
+
 	// Retrieve all accounts belonging to the authenticated user.
 	accountRoutes.GET("", handlers.GetAccounts(db))
+
 	// Create a new account for the authenticated user.
 	accountRoutes.POST("", handlers.CreateAccount(db))
+
+	// Retrieve one account belonging to the authenticated user.
+	accountRoutes.GET("/:id", handlers.GetAccountByID(db))
+
+	// Update an account belonging to the authenticated user.
+	accountRoutes.PUT("/:id", handlers.UpdateAccount(db))
 
 	// Health check endpoint
 	router.GET("/health", func(c *gin.Context) {

@@ -594,3 +594,386 @@ func TestCreateAccountDefaultBalance(t *testing.T) {
 		t.Errorf("Expected initial balance to be 0, got: %s", recorder.Body.String())
 	}
 }
+
+// TestGetAccountByID checks whether an authenticated user can retrieve their account.
+func TestGetAccountByID(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	// Prepare a fake database with a successful account response.
+	db := &fakeDB{
+		queryRow: &fakeRow{
+			data: []string{
+				"account-123",
+				"My Savings",
+				"savings",
+				"LKR",
+				"50000.00",
+				"2026-11-28 10:00:00+00",
+			},
+		},
+	}
+
+	// Create a simulated GET request for a specific account.
+	req := httptest.NewRequest(
+		http.MethodGet,
+		"/api/accounts/account-123",
+		nil,
+	)
+
+	// Create a recorder to capture the HTTP response.
+	recorder := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(recorder)
+	c.Request = req
+
+	// Set the account ID URL parameter.
+	c.Params = gin.Params{
+		{Key: "id", Value: "account-123"},
+	}
+
+	// Simulate an authenticated user.
+	c.Set("userID", "user-123")
+
+	// Execute the GetAccountByID handler.
+	GetAccountByID(db)(c)
+
+	// Verify that the handler returns HTTP 200.
+	if recorder.Code != http.StatusOK {
+		t.Fatalf(
+			"Expected status %d, got %d. Response: %s",
+			http.StatusOK,
+			recorder.Code,
+			recorder.Body.String(),
+		)
+	}
+
+	// Verify that the expected account name is returned.
+	if !strings.Contains(recorder.Body.String(), "My Savings") {
+		t.Errorf("Expected account name in response, got: %s", recorder.Body.String())
+	}
+}
+
+// TestGetAccountByIDNotFound checks whether a missing account returns 404.
+func TestGetAccountByIDNotFound(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	// Simulate a database response indicating that no account was found.
+	db := &fakeDB{
+		queryRow: &fakeRow{
+			scanErr: pgx.ErrNoRows,
+		},
+	}
+
+	// Create a simulated GET request.
+	req := httptest.NewRequest(
+		http.MethodGet,
+		"/api/accounts/account-999",
+		nil,
+	)
+
+	// Capture the handler's HTTP response.
+	recorder := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(recorder)
+	c.Request = req
+
+	// Set the account ID from the URL.
+	c.Params = gin.Params{
+		{Key: "id", Value: "account-999"},
+	}
+
+	// Simulate an authenticated user.
+	c.Set("userID", "user-123")
+
+	// Execute the handler.
+	GetAccountByID(db)(c)
+
+	// Verify that a missing account returns HTTP 404.
+	if recorder.Code != http.StatusNotFound {
+		t.Errorf(
+			"Expected status %d, got %d. Response: %s",
+			http.StatusNotFound,
+			recorder.Code,
+			recorder.Body.String(),
+		)
+	}
+}
+
+// TestGetAccountByIDUnauthorized checks that unauthenticated users cannot retrieve an account.
+func TestGetAccountByIDUnauthorized(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	// Create a test database.
+	db := &fakeDB{}
+
+	// Create a request to retrieve an account.
+	req := httptest.NewRequest(http.MethodGet, "/api/accounts/account-123", nil)
+	recorder := httptest.NewRecorder()
+
+	// Create a Gin test context without setting a user ID.
+	c, _ := gin.CreateTestContext(recorder)
+	c.Request = req
+	c.Params = gin.Params{{Key: "id", Value: "account-123"}}
+
+	// Call the handler without an authenticated user.
+	GetAccountByID(db)(c)
+
+	// Confirm that the request is rejected.
+	if recorder.Code != http.StatusUnauthorized {
+		t.Fatalf("Expected status %d, got %d", http.StatusUnauthorized, recorder.Code)
+	}
+}
+
+// TestUpdateAccount checks whether an authenticated user can update their account.
+func TestUpdateAccount(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	// Simulate a successful database update.
+	db := &fakeDB{
+		queryRow: &fakeRow{
+			data: []string{"account-123"},
+		},
+	}
+
+	// Prepare the updated account details.
+	body := `{
+		"name": "Updated Savings",
+		"account_type": "savings",
+		"currency": "LKR",
+		"initial_balance": "75000.00"
+	}`
+
+	// Create a PUT request for the account.
+	req := httptest.NewRequest(
+		http.MethodPut,
+		"/api/accounts/account-123",
+		strings.NewReader(body),
+	)
+	req.Header.Set("Content-Type", "application/json")
+
+	recorder := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(recorder)
+	c.Request = req
+	c.Params = gin.Params{{Key: "id", Value: "account-123"}}
+
+	// Simulate an authenticated user.
+	c.Set("userID", "user-123")
+
+	// Call the update handler.
+	UpdateAccount(db)(c)
+
+	// Confirm that the account was updated successfully.
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("Expected status %d, got %d. Response: %s",
+			http.StatusOK, recorder.Code, recorder.Body.String())
+	}
+
+	// Confirm that the success message is returned.
+	if !strings.Contains(recorder.Body.String(), "Account updated successfully") {
+		t.Errorf("Expected success message, got: %s", recorder.Body.String())
+	}
+}
+
+// TestUpdateAccountNotFound checks whether a missing account returns 404.
+func TestUpdateAccountNotFound(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	// Simulate a database response indicating that no account was found.
+	db := &fakeDB{
+		queryRow: &fakeRow{
+			scanErr: pgx.ErrNoRows,
+		},
+	}
+
+	// Prepare valid account details.
+	body := `{
+		"name": "Updated Savings",
+		"account_type": "savings",
+		"currency": "LKR",
+		"initial_balance": "75000.00"
+	}`
+
+	// Create a request for an account that does not exist.
+	req := httptest.NewRequest(
+		http.MethodPut,
+		"/api/accounts/account-999",
+		strings.NewReader(body),
+	)
+	req.Header.Set("Content-Type", "application/json")
+
+	recorder := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(recorder)
+	c.Request = req
+	c.Params = gin.Params{{Key: "id", Value: "account-999"}}
+
+	// Simulate an authenticated user.
+	c.Set("userID", "user-123")
+
+	// Call the update handler.
+	UpdateAccount(db)(c)
+
+	// Confirm that the handler returns 404 Not Found.
+	if recorder.Code != http.StatusNotFound {
+		t.Fatalf("Expected status %d, got %d. Response: %s",
+			http.StatusNotFound, recorder.Code, recorder.Body.String())
+	}
+}
+
+// TestUpdateAccountUnauthorized checks that unauthenticated users cannot update accounts.
+func TestUpdateAccountUnauthorized(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	// Create a test database.
+	db := &fakeDB{}
+
+	// Prepare valid account details.
+	body := `{
+		"name": "Updated Savings",
+		"account_type": "savings",
+		"currency": "LKR",
+		"initial_balance": "75000.00"
+	}`
+
+	// Create a PUT request without an authenticated user.
+	req := httptest.NewRequest(
+		http.MethodPut,
+		"/api/accounts/account-123",
+		strings.NewReader(body),
+	)
+	req.Header.Set("Content-Type", "application/json")
+
+	recorder := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(recorder)
+	c.Request = req
+	c.Params = gin.Params{{Key: "id", Value: "account-123"}}
+
+	// Do not set userID, simulating an unauthenticated request.
+	UpdateAccount(db)(c)
+
+	// Confirm that the request is rejected.
+	if recorder.Code != http.StatusUnauthorized {
+		t.Fatalf("Expected status %d, got %d. Response: %s",
+			http.StatusUnauthorized, recorder.Code, recorder.Body.String())
+	}
+}
+
+// TestUpdateAccountInvalidInput checks whether invalid account details are rejected.
+func TestUpdateAccountInvalidInput(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	// Create a test database.
+	db := &fakeDB{}
+
+	// Prepare account details with an invalid account type.
+	body := `{
+		"name": "Updated Savings",
+		"account_type": "invalid_type",
+		"currency": "LKR",
+		"initial_balance": "75000.00"
+	}`
+
+	// Create a PUT request with invalid account details.
+	req := httptest.NewRequest(
+		http.MethodPut,
+		"/api/accounts/account-123",
+		strings.NewReader(body),
+	)
+	req.Header.Set("Content-Type", "application/json")
+
+	recorder := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(recorder)
+	c.Request = req
+	c.Params = gin.Params{{Key: "id", Value: "account-123"}}
+
+	// Simulate an authenticated user.
+	c.Set("userID", "user-123")
+
+	// Call the update handler.
+	UpdateAccount(db)(c)
+
+	// Confirm that invalid details are rejected.
+	if recorder.Code != http.StatusBadRequest {
+		t.Fatalf("Expected status %d, got %d. Response: %s",
+			http.StatusBadRequest, recorder.Code, recorder.Body.String())
+	}
+}
+
+// TestUpdateAccountInvalidDecimal checks that balances with more than two decimal places are rejected.
+func TestUpdateAccountInvalidDecimal(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	// Create a test database.
+	db := &fakeDB{}
+
+	// Prepare account details with three decimal places.
+	body := `{
+		"name": "Updated Savings",
+		"account_type": "savings",
+		"currency": "LKR",
+		"initial_balance": "75000.123"
+	}`
+
+	// Create a PUT request.
+	req := httptest.NewRequest(
+		http.MethodPut,
+		"/api/accounts/account-123",
+		strings.NewReader(body),
+	)
+	req.Header.Set("Content-Type", "application/json")
+
+	recorder := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(recorder)
+	c.Request = req
+	c.Params = gin.Params{{Key: "id", Value: "account-123"}}
+
+	// Simulate an authenticated user.
+	c.Set("userID", "user-123")
+
+	// Call the update handler.
+	UpdateAccount(db)(c)
+
+	// Confirm that the invalid decimal is rejected.
+	if recorder.Code != http.StatusBadRequest {
+		t.Fatalf("Expected status %d, got %d. Response: %s",
+			http.StatusBadRequest, recorder.Code, recorder.Body.String())
+	}
+}
+
+// TestUpdateAccountBalanceExceedsLimit checks that excessively large balances are rejected.
+func TestUpdateAccountBalanceExceedsLimit(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	// Create a test database.
+	db := &fakeDB{}
+
+	// Prepare account details with a balance exceeding NUMERIC(12,2).
+	body := `{
+		"name": "Updated Savings",
+		"account_type": "savings",
+		"currency": "LKR",
+		"initial_balance": "10000000000.00"
+	}`
+
+	// Create a PUT request.
+	req := httptest.NewRequest(
+		http.MethodPut,
+		"/api/accounts/account-123",
+		strings.NewReader(body),
+	)
+	req.Header.Set("Content-Type", "application/json")
+
+	recorder := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(recorder)
+	c.Request = req
+	c.Params = gin.Params{{Key: "id", Value: "account-123"}}
+
+	// Simulate an authenticated user.
+	c.Set("userID", "user-123")
+
+	// Call the update handler.
+	UpdateAccount(db)(c)
+
+	// Confirm that the excessive balance is rejected.
+	if recorder.Code != http.StatusBadRequest {
+		t.Fatalf("Expected status %d, got %d. Response: %s",
+			http.StatusBadRequest, recorder.Code, recorder.Body.String())
+	}
+}

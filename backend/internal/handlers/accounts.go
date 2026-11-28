@@ -388,3 +388,120 @@ func GetAccountByID(db AccountDB) gin.HandlerFunc {
 		}})
 	}
 }
+
+// UpdateAccountRequest represents the details sent when updating an account.
+type UpdateAccountRequest struct {
+	// The updated account name.
+	Name string `json:"name"`
+
+	// The updated account type.
+	AccountType string `json:"account_type"`
+
+	// The updated currency code.
+	Currency string `json:"currency"`
+
+	// The updated initial balance.
+	InitialBalance string `json:"initial_balance"`
+}
+
+// UpdateAccount updates an account belonging to the authenticated user.
+func UpdateAccount(db AccountDB) gin.HandlerFunc {
+	return func(c *gin.Context) {
+
+		// Get the logged-in user's ID from the authentication middleware.
+		userID, exists := c.Get("userID")
+		if !exists {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+			return
+		}
+
+		// Get the account ID from the URL.
+		accountID := c.Param("id")
+
+		// Store the updated account details from the request.
+		var req UpdateAccountRequest
+
+		// Read and validate the JSON request body.
+		if err := c.ShouldBindJSON(&req); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid account details"})
+			return
+		}
+
+		// Trim spaces from the account name.
+		req.Name = strings.TrimSpace(req.Name)
+
+		// Validate the account name.
+		if len(req.Name) == 0 || len(req.Name) > 100 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid account name"})
+			return
+		}
+
+		// Validate the account type.
+		validTypes := map[string]bool{
+			"cash": true, "checking": true, "savings": true,
+			"credit": true, "investment": true, "other": true,
+		}
+		if !validTypes[req.AccountType] {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid account type"})
+			return
+		}
+
+		// Convert the currency code to uppercase.
+		req.Currency = strings.ToUpper(strings.TrimSpace(req.Currency))
+
+		// Validate the currency code.
+		if len(req.Currency) != 3 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid currency"})
+			return
+		}
+
+		// Validate the initial balance.
+		balance, err := strconv.ParseFloat(req.InitialBalance, 64)
+		if err != nil || math.IsNaN(balance) || math.IsInf(balance, 0) ||
+			math.Abs(balance) >= 10000000000 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid initial balance"})
+			return
+		}
+
+		// Allow no more than two decimal places.
+		parts := strings.Split(req.InitialBalance, ".")
+		if len(parts) > 2 || (len(parts) == 2 && len(parts[1]) > 2) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Initial balance can have at most two decimal places"})
+			return
+		}
+
+		// Update the account only if it belongs to the logged-in user.
+		var updatedID string
+		err = db.QueryRow(
+			c.Request.Context(),
+			`UPDATE accounts
+			 SET name = $1,
+			     account_type = $2,
+			     currency = $3,
+			     initial_balance = $4
+			 WHERE id = $5 AND user_id = $6
+			 RETURNING id::text`,
+			req.Name,
+			req.AccountType,
+			req.Currency,
+			req.InitialBalance,
+			accountID,
+			userID,
+		).Scan(&updatedID)
+
+		// Return 404 if the account does not exist or belongs to another user.
+		if err == pgx.ErrNoRows {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Account not found"})
+			return
+		}
+
+		// Return an error if the database update fails.
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not update account"})
+			return
+		}
+
+		// Confirm that the account was updated.
+		c.JSON(http.StatusOK, gin.H{"message": "Account updated successfully"})
+	}
+}
