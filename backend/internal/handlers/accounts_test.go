@@ -10,13 +10,16 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // fakeDB simulates the database for our handler tests.
 type fakeDB struct {
-	rows     pgx.Rows
-	queryErr error   // Simulate a query error if needed.
-	queryRow pgx.Row // Simulate a single row query if needed.
+	rows       pgx.Rows
+	queryErr   error   // Simulate a query error if needed.
+	queryRow   pgx.Row // Simulate a single row query if needed.
+	execNoRows bool    // Simulate a DELETE that affects no rows.
+	execError  error   // Simulate an Exec error if needed.
 }
 
 // Query simulates a database query and returns our fake rows.
@@ -28,6 +31,25 @@ func (db *fakeDB) Query(ctx context.Context, sql string, args ...any) (pgx.Rows,
 func (db *fakeDB) QueryRow(ctx context.Context, sql string, args ...any) pgx.Row {
 	// Return a placeholder row; existing GET tests do not call this method.
 	return db.queryRow
+}
+
+// Exec simulates executing a database command in unit tests.
+func (f *fakeDB) Exec(
+	ctx context.Context,
+	sql string,
+	args ...any,
+) (pgconn.CommandTag, error) {
+	// Simulate a database error if configured.
+	if f.execError != nil {
+		return pgconn.CommandTag{}, f.execError
+	}
+
+	// Simulate an account that does not exist
+	if f.execNoRows {
+		return pgconn.NewCommandTag("DELETE 0"), nil
+	}
+
+	return pgconn.NewCommandTag("DELETE 1"), nil
 }
 
 // / fakeRow simulates a single row returned by PostgreSQL.
@@ -975,5 +997,207 @@ func TestUpdateAccountBalanceExceedsLimit(t *testing.T) {
 	if recorder.Code != http.StatusBadRequest {
 		t.Fatalf("Expected status %d, got %d. Response: %s",
 			http.StatusBadRequest, recorder.Code, recorder.Body.String())
+	}
+}
+
+// TestDeleteAccount checks whether an authenticated user can delete their account.
+func TestDeleteAccount(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	// Simulate a successful database deletion.
+	db := &fakeDB{}
+
+	// Create a DELETE request for the account.
+	req := httptest.NewRequest(
+		http.MethodDelete,
+		"/api/accounts/account-123",
+		nil,
+	)
+
+	recorder := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(recorder)
+	c.Request = req
+	c.Params = gin.Params{{Key: "id", Value: "account-123"}}
+
+	// Simulate an authenticated user.
+	c.Set("userID", "user-123")
+
+	// Call the delete handler.
+	DeleteAccount(db)(c)
+
+	// Flush the response status so the test recorder can read it.
+	c.Writer.WriteHeaderNow()
+
+	// Confirm that the account was deleted successfully.
+	if recorder.Code != http.StatusNoContent {
+		t.Fatalf(
+			"Expected status %d, got %d. Response: %s",
+			http.StatusNoContent,
+			recorder.Code,
+			recorder.Body.String(),
+		)
+	}
+}
+
+// TestDeleteAccountNotFound checks whether deleting a missing account returns 404.
+func TestDeleteAccountNotFound(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	// Configure the fake database to simulate no account being deleted.
+	db := &fakeDB{
+		execNoRows: true,
+	}
+
+	// Create a DELETE request for a missing account.
+	req := httptest.NewRequest(
+		http.MethodDelete,
+		"/api/accounts/account-123",
+		nil,
+	)
+
+	recorder := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(recorder)
+	c.Request = req
+	c.Params = gin.Params{{Key: "id", Value: "account-123"}}
+
+	// Simulate an authenticated user.
+	c.Set("userID", "user-123")
+
+	// Execute the delete handler.
+	DeleteAccount(db)(c)
+
+	// Flush the response so the recorder captures the status.
+	c.Writer.WriteHeaderNow()
+
+	// Confirm that the API returns 404.
+	if recorder.Code != http.StatusNotFound {
+		t.Fatalf(
+			"Expected status %d, got %d. Response: %s",
+			http.StatusNotFound,
+			recorder.Code,
+			recorder.Body.String(),
+		)
+	}
+}
+
+// TestDeleteAccountUnauthorized checks that unauthenticated users cannot delete accounts.
+func TestDeleteAccountUnauthorized(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	// Create the fake database.
+	db := &fakeDB{}
+
+	// Create a DELETE request.
+	req := httptest.NewRequest(
+		http.MethodDelete,
+		"/api/accounts/account-123",
+		nil,
+	)
+
+	recorder := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(recorder)
+	c.Request = req
+	c.Params = gin.Params{{Key: "id", Value: "account-123"}}
+
+	// Do not set userID, simulating an unauthenticated request.
+
+	// Execute the delete handler.
+	DeleteAccount(db)(c)
+
+	// Flush the response.
+	c.Writer.WriteHeaderNow()
+
+	// Confirm that the API returns 401.
+	if recorder.Code != http.StatusUnauthorized {
+		t.Fatalf(
+			"Expected status %d, got %d. Response: %s",
+			http.StatusUnauthorized,
+			recorder.Code,
+			recorder.Body.String(),
+		)
+	}
+}
+
+// TestDeleteAccountDatabaseError checks whether unexpected database errors return 500.
+func TestDeleteAccountDatabaseError(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	// Configure the fake database to return an unexpected error.
+	db := &fakeDB{
+		execError: errors.New("database connection failed"),
+	}
+
+	// Create a DELETE request.
+	req := httptest.NewRequest(
+		http.MethodDelete,
+		"/api/accounts/account-123",
+		nil,
+	)
+
+	recorder := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(recorder)
+	c.Request = req
+	c.Params = gin.Params{{Key: "id", Value: "account-123"}}
+
+	// Simulate an authenticated user.
+	c.Set("userID", "user-123")
+
+	// Execute the delete handler.
+	DeleteAccount(db)(c)
+
+	// Flush the response.
+	c.Writer.WriteHeaderNow()
+
+	// Confirm that the API returns 500.
+	if recorder.Code != http.StatusInternalServerError {
+		t.Fatalf(
+			"Expected status %d, got %d. Response: %s",
+			http.StatusInternalServerError,
+			recorder.Code,
+			recorder.Body.String(),
+		)
+	}
+}
+
+// TestDeleteAccountForeignKeyConflict checks that accounts with transactions cannot be deleted.
+func TestDeleteAccountForeignKeyConflict(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	// Simulate a PostgreSQL foreign-key violation.
+	db := &fakeDB{
+		execError: &pgconn.PgError{
+			Code: "23503",
+		},
+	}
+
+	// Create a DELETE request.
+	req := httptest.NewRequest(
+		http.MethodDelete,
+		"/api/accounts/account-123",
+		nil,
+	)
+
+	recorder := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(recorder)
+	c.Request = req
+	c.Params = gin.Params{{Key: "id", Value: "account-123"}}
+
+	// Simulate an authenticated user.
+	c.Set("userID", "user-123")
+
+	// Execute the delete handler.
+	DeleteAccount(db)(c)
+
+	// Flush the response.
+	c.Writer.WriteHeaderNow()
+
+	// Confirm that the API returns 409 Conflict.
+	if recorder.Code != http.StatusConflict {
+		t.Fatalf(
+			"Expected status %d, got %d. Response: %s",
+			http.StatusConflict,
+			recorder.Code,
+			recorder.Body.String(),
+		)
 	}
 }

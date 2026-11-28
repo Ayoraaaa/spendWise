@@ -68,6 +68,9 @@ func main() {
 	// Update an account belonging to the authenticated user.
 	accountRoutes.PUT("/:id", handlers.UpdateAccount(db))
 
+	// Delete an account belonging to the authenticated user.
+	accountRoutes.DELETE("/:id", handlers.DeleteAccount(db))
+
 	// Health check endpoint
 	router.GET("/health", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{

@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"errors"
 	"math"
 	"net/http"
 	"strconv"
@@ -9,6 +10,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // AccountDB defines the database operations required by account handlers.
@@ -18,6 +20,9 @@ type AccountDB interface {
 
 	// QueryRow executes a query that returns a single row.
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+
+	// Exec executes a query that does not return rows.
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 }
 
 // CreateAccountRequest represents the account details sent by the frontend.
@@ -503,5 +508,47 @@ func UpdateAccount(db AccountDB) gin.HandlerFunc {
 
 		// Confirm that the account was updated.
 		c.JSON(http.StatusOK, gin.H{"message": "Account updated successfully"})
+	}
+}
+
+// DeleteAccount deletes an account belonging to the authenticated user.
+func DeleteAccount(db AccountDB) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		userID, exists := c.Get("userID")
+		if !exists {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+			return
+		}
+
+		accountID := c.Param("id")
+		commandTag, err := db.Exec(
+			c.Request.Context(),
+			`DELETE FROM accounts
+			 WHERE id = $1 AND user_id = $2`,
+			accountID,
+			userID,
+		)
+
+		if err != nil {
+			var pgErr *pgconn.PgError
+			if errors.As(err, &pgErr) && pgErr.Code == "23503" {
+				c.JSON(http.StatusConflict, gin.H{
+					"error": "Cannot delete account because it has linked transactions",
+				})
+				return
+			}
+
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"error": "Could not delete account",
+			})
+			return
+		}
+
+		if commandTag.RowsAffected() == 0 {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Account not found"})
+			return
+		}
+
+		c.Status(http.StatusNoContent)
 	}
 }
