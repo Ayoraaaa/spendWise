@@ -71,6 +71,27 @@ func main() {
 	// Delete an account belonging to the authenticated user.
 	accountRoutes.DELETE("/:id", handlers.DeleteAccount(db))
 
+	// Create a route group for transaction management endpoints.
+	transactionRoutes := router.Group("/api/transactions")
+
+	// Require authentication for all transaction endpoints.
+	transactionRoutes.Use(middleware.Authenticate(db))
+
+	// Retrieve all transactions belonging to the authenticated user.
+	transactionRoutes.GET("", handlers.GetTransactions(db))
+
+	// Create a new transaction for the authenticated user.
+	transactionRoutes.POST("", handlers.CreateTransaction(db))
+
+	// Retrieve one transaction belonging to the authenticated user.
+	transactionRoutes.GET("/:id", handlers.GetTransactionByID(db))
+
+	// Update a transaction belonging to the authenticated user.
+	transactionRoutes.PUT("/:id", handlers.UpdateTransaction(db))
+
+	// Delete a transaction belonging to the authenticated user.
+	transactionRoutes.DELETE("/:id", handlers.DeleteTransaction(db))
+
 	// Health check endpoint
 	router.GET("/health", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{
