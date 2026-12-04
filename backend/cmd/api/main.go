@@ -42,6 +42,15 @@ func main() {
 	// Create a route group for authentication endpoints.
 	authRoutes := router.Group("/api/auth")
 
+	// Create a route group for category management endpoints.
+	categoryRoutes := router.Group("/api/categories")
+
+	// Require authentication for all category endpoints.
+	categoryRoutes.Use(middleware.Authenticate(db))
+
+	// Retrieve system-wide and user-owned categories.
+	categoryRoutes.GET("", handlers.GetCategories(db))
+
 	// Connect the registration endpoint to the Register handler.
 	authRoutes.POST("/register", handlers.Register(db))
 	//Connect the login endpoint to the Login handler.
