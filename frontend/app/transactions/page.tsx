@@ -58,7 +58,7 @@ export default function TransactionsPage() {
     type: "expense",
     amount: "",
     description: "",
-    transaction_date: new Date().toISOString().split("T")[0],
+    transaction_date: "",
   });
 
   // Retrieve transactions, accounts, and categories when the page loads.
