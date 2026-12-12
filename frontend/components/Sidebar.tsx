@@ -20,9 +20,9 @@ import {
 // Define the navigation items and their page URLs.
 const navigationItems = [
   { name: "Dashboard", href: "/", icon: LayoutDashboard },
+  { name: "Accounts", href: "/accounts", icon: Landmark },
   { name: "Transactions", href: "/transactions", icon: ArrowLeftRight },
   { name: "Budgets", href: "/budgets", icon: Wallet },
-  { name: "Accounts", href: "/accounts", icon: Landmark },
   { name: "Categories", href: "/categories", icon: Tags },
 ];
 

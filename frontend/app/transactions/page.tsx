@@ -58,11 +58,16 @@ export default function TransactionsPage() {
     type: "expense",
     amount: "",
     description: "",
-    transaction_date: "",
-  });
+    // Set the date after the component loads in the browser.
+    transaction_date: "",  });
 
   // Retrieve transactions, accounts, and categories when the page loads.
   useEffect(() => {
+    // Set today's date in the transaction form after the page loads.
+    setFormData((previous) => ({
+    ...previous,
+    transaction_date: new Date().toISOString().split("T")[0],
+}));
     async function loadPageData() {
       try {
         // Fetch all three resources from the backend.
