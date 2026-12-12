@@ -42,15 +42,6 @@ func main() {
 	// Create a route group for authentication endpoints.
 	authRoutes := router.Group("/api/auth")
 
-	// Create a route group for category management endpoints.
-	categoryRoutes := router.Group("/api/categories")
-
-	// Require authentication for all category endpoints.
-	categoryRoutes.Use(middleware.Authenticate(db))
-
-	// Retrieve system-wide and user-owned categories.
-	categoryRoutes.GET("", handlers.GetCategories(db))
-
 	// Connect the registration endpoint to the Register handler.
 	authRoutes.POST("/register", handlers.Register(db))
 	//Connect the login endpoint to the Login handler.
@@ -100,6 +91,18 @@ func main() {
 
 	// Delete a transaction belonging to the authenticated user.
 	transactionRoutes.DELETE("/:id", handlers.DeleteTransaction(db))
+
+	// Create the category management route group.
+	categoryRoutes := router.Group("/api/categories")
+
+	// Require authentication for category operations.
+	categoryRoutes.Use(middleware.Authenticate(db))
+
+	// Retrieve available system-wide and user-owned categories.
+	categoryRoutes.GET("", handlers.GetCategories(db))
+
+	// Create a category owned by the authenticated user.
+	categoryRoutes.POST("", handlers.CreateCategory(db))
 
 	// Health check endpoint
 	router.GET("/health", func(c *gin.Context) {
