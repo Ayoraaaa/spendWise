@@ -15,7 +15,7 @@ export interface CreateAccountInput {
   name: string;
   account_type: string;
   currency: string;
-  initial_balance: number;
+  initial_balance: string;
 }
 
 // Retrieve all accounts belonging to the logged-in user.
