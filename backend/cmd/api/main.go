@@ -104,6 +104,15 @@ func main() {
 	// Create a category owned by the authenticated user.
 	categoryRoutes.POST("", handlers.CreateCategory(db))
 
+	// Create the dashboard route group.
+	dashboardRoutes := router.Group("/api/dashboard")
+
+	// Require authentication to access dashboard information.
+	dashboardRoutes.Use(middleware.Authenticate(db))
+
+	// Retrieve all dashboard information for the authenticated user.
+	dashboardRoutes.GET("", handlers.GetDashboard(db))
+
 	// Health check endpoint
 	router.GET("/health", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{
