@@ -119,8 +119,10 @@ func TestGetCategories(t *testing.T) {
 	db := &categoryTestDB{
 		rows: &categoryTestRows{
 			data: [][]string{
-				{"category-1", "Food", "expense", "2026-12-04"},
-				{"category-2", "Salary", "income", "2026-12-04"},
+				// System-wide expense category.
+				{"category-1", "Food", "expense", "2026-12-04", "system"},
+				// User-owned income category.
+				{"category-2", "Salary", "income", "2026-12-04", "personal"},
 			},
 		},
 	}
@@ -382,5 +384,219 @@ func TestCreateCategoryDatabaseError(t *testing.T) {
 
 	if response.Code != http.StatusInternalServerError {
 		t.Fatalf("Expected status 500, got %d: %s", response.Code, response.Body.String())
+	}
+}
+
+// TestUpdateCategory checks that a personal category can be renamed.
+func TestUpdateCategory(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	db := &categoryTestDB{
+		row: &categoryTestRow{
+			values: []string{
+				"category-123",
+				"Groceries",
+				"expense",
+				"2026-12-04",
+			},
+		},
+	}
+
+	router := gin.New()
+	router.PUT("/api/categories/:id", UpdateCategory(db))
+
+	req := httptest.NewRequest(
+		http.MethodPut,
+		"/api/categories/category-123",
+		strings.NewReader(`{"name":"Groceries"}`),
+	)
+	req.Header.Set("Content-Type", "application/json")
+
+	// Add the authenticated user's ID to the request context.
+	w := httptest.NewRecorder()
+	ctx, _ := gin.CreateTestContext(w)
+	ctx.Request = req
+	ctx.Params = gin.Params{{Key: "id", Value: "category-123"}}
+	ctx.Set("userID", "user-123")
+
+	UpdateCategory(db)(ctx)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected status 200, got %d: %s", w.Code, w.Body.String())
+	}
+}
+
+// TestUpdateCategoryUnauthorized checks that unauthenticated users cannot update categories.
+func TestUpdateCategoryUnauthorized(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	db := &categoryTestDB{}
+	router := gin.New()
+	router.PUT("/api/categories/:id", UpdateCategory(db))
+
+	req := httptest.NewRequest(http.MethodPut, "/api/categories/category-123", strings.NewReader(`{"name":"Groceries"}`))
+	req.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+
+	router.ServeHTTP(w, req)
+
+	if w.Code != http.StatusUnauthorized {
+		t.Fatalf("expected status 401, got %d", w.Code)
+	}
+}
+
+// TestUpdateCategoryNotFound checks the response when the category does not exist or is not owned by the user.
+func TestUpdateCategoryNotFound(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	db := &categoryTestDB{
+		row: &categoryTestRow{err: pgx.ErrNoRows},
+	}
+	router := gin.New()
+	router.PUT("/api/categories/:id", func(c *gin.Context) {
+		c.Set("userID", "user-123")
+		UpdateCategory(db)(c)
+	})
+
+	req := httptest.NewRequest(http.MethodPut, "/api/categories/category-123", strings.NewReader(`{"name":"Groceries"}`))
+	req.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+
+	router.ServeHTTP(w, req)
+
+	if w.Code != http.StatusNotFound {
+		t.Fatalf("expected status 404, got %d", w.Code)
+	}
+}
+
+// TestUpdateCategoryDuplicate checks that duplicate category names return a conflict.
+func TestUpdateCategoryDuplicate(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	db := &categoryTestDB{
+		row: &categoryTestRow{err: &pgconn.PgError{Code: "23505"}},
+	}
+	router := gin.New()
+	router.PUT("/api/categories/:id", func(c *gin.Context) {
+		c.Set("userID", "user-123")
+		UpdateCategory(db)(c)
+	})
+
+	req := httptest.NewRequest(http.MethodPut, "/api/categories/category-123", strings.NewReader(`{"name":"Groceries"}`))
+	req.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+
+	router.ServeHTTP(w, req)
+
+	if w.Code != http.StatusConflict {
+		t.Fatalf("expected status 409, got %d", w.Code)
+	}
+}
+
+// TestDeleteCategory checks successful category deletion.
+func TestDeleteCategory(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	db := &categoryTestDB{
+		row: &categoryTestRow{
+			values: []string{"category-123"},
+		},
+	}
+
+	router := gin.New()
+	router.DELETE("/api/categories/:id", func(c *gin.Context) {
+		c.Set("userID", "user-123")
+		DeleteCategory(db)(c)
+	})
+
+	req := httptest.NewRequest(
+		http.MethodDelete,
+		"/api/categories/category-123",
+		nil,
+	)
+	w := httptest.NewRecorder()
+
+	router.ServeHTTP(w, req)
+
+	if w.Code != http.StatusNoContent {
+		t.Fatalf("expected status 204, got %d: %s", w.Code, w.Body.String())
+	}
+}
+
+// TestDeleteCategoryUnauthorized checks that unauthenticated users cannot delete categories.
+func TestDeleteCategoryUnauthorized(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	db := &categoryTestDB{}
+	router := gin.New()
+	router.DELETE("/api/categories/:id", DeleteCategory(db))
+
+	req := httptest.NewRequest(
+		http.MethodDelete,
+		"/api/categories/category-123",
+		nil,
+	)
+	w := httptest.NewRecorder()
+
+	router.ServeHTTP(w, req)
+
+	if w.Code != http.StatusUnauthorized {
+		t.Fatalf("expected status 401, got %d", w.Code)
+	}
+}
+
+// TestDeleteCategoryNotFound checks when a category is unavailable to the user.
+func TestDeleteCategoryNotFound(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	db := &categoryTestDB{
+		row: &categoryTestRow{err: pgx.ErrNoRows},
+	}
+	router := gin.New()
+	router.DELETE("/api/categories/:id", func(c *gin.Context) {
+		c.Set("userID", "user-123")
+		DeleteCategory(db)(c)
+	})
+
+	req := httptest.NewRequest(
+		http.MethodDelete,
+		"/api/categories/category-123",
+		nil,
+	)
+	w := httptest.NewRecorder()
+
+	router.ServeHTTP(w, req)
+
+	if w.Code != http.StatusNotFound {
+		t.Fatalf("expected status 404, got %d", w.Code)
+	}
+}
+
+// TestDeleteCategoryInUse checks that referenced categories cannot be deleted.
+func TestDeleteCategoryInUse(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	db := &categoryTestDB{
+		row: &categoryTestRow{
+			err: &pgconn.PgError{Code: "23503"},
+		},
+	}
+	router := gin.New()
+	router.DELETE("/api/categories/:id", func(c *gin.Context) {
+		c.Set("userID", "user-123")
+		DeleteCategory(db)(c)
+	})
+
+	req := httptest.NewRequest(
+		http.MethodDelete,
+		"/api/categories/category-123",
+		nil,
+	)
+	w := httptest.NewRecorder()
+
+	router.ServeHTTP(w, req)
+
+	if w.Code != http.StatusConflict {
+		t.Fatalf("expected status 409, got %d", w.Code)
 	}
 }

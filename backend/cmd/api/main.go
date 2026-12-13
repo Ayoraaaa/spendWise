@@ -104,6 +104,12 @@ func main() {
 	// Create a category owned by the authenticated user.
 	categoryRoutes.POST("", handlers.CreateCategory(db))
 
+	// Update a category owned by the authenticated user.
+	categoryRoutes.PUT("/:id", handlers.UpdateCategory(db))
+
+	// Delete a category owned by the authenticated user.
+	categoryRoutes.DELETE("/:id", handlers.DeleteCategory(db))
+
 	// Create the dashboard route group.
 	dashboardRoutes := router.Group("/api/dashboard")
 
