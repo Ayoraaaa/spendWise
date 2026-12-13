@@ -22,6 +22,14 @@ import { getAccounts, type Account } from "@/lib/accounts";
 
 // Import category API functions and types.
 import { getCategories, type Category } from "@/lib/categories";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  Pencil,
+  Plus,
+  ReceiptText,
+  Trash2,
+} from "lucide-react";
 
 export default function TransactionsPage() {
   // Store transactions retrieved from the backend.
@@ -106,22 +114,6 @@ export default function TransactionsPage() {
     >
   ) {
     const { name, value } = event.target;
-
-    // When the transaction type changes, select a matching category.
-    if (name === "type") {
-      const matchingCategory = categories.find(
-        (category) => category.type === value
-      );
-
-      setFormData((previous) => ({
-        ...previous,
-        type: value as "income" | "expense",
-        category_id: matchingCategory?.id ?? "",
-      }));
-
-
-      return;
-    }
 
     // Update the selected form field.
     setFormData((previous) => ({
@@ -263,12 +255,12 @@ export default function TransactionsPage() {
   }
 
   // Format transaction amounts using Sri Lankan Rupees.
-function formatCurrency(amount: string) {
-  return new Intl.NumberFormat("en-LK", {
-    style: "currency",
-    currency: "LKR",
-  }).format(Number(amount));
-}
+  function formatCurrency(amount: string) {
+    return new Intl.NumberFormat("en-LK", {
+      style: "currency",
+      currency: "LKR",
+    }).format(Number(amount));
+  }
 
   return (
     <AppShell
@@ -278,14 +270,21 @@ function formatCurrency(amount: string) {
       
 <>
   {/* Page actions */}
-  <div className="mb-6 flex justify-end">
+  <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h2 className="text-lg font-semibold text-foreground">Activity ledger</h2>
+      <p className="mt-1 text-sm text-muted">
+        {transactions.length} {transactions.length === 1 ? "transaction" : "transactions"} recorded
+      </p>
+    </div>
     <button
       type="button"
       onClick={openCreateForm}
       disabled={accounts.length === 0 || categories.length === 0}
-      className="rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
+      className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:brightness-95 disabled:opacity-50"
     >
-      + Add Transaction
+      <Plus className="h-4 w-4" aria-hidden="true" />
+      Add transaction
     </button>
   </div>
 
@@ -293,33 +292,69 @@ function formatCurrency(amount: string) {
   {showForm && (
     <form
       onSubmit={handleSubmit}
-      className="mb-6 rounded-xl border border-border bg-card p-6"
+      className="mb-6 rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-7"
     >
-      <h2 className="mb-5 text-lg font-semibold text-foreground">
-        {editingId ? "Edit Transaction" : "Create a New Transaction"}
-      </h2>
+      <div className="mb-6 flex items-start gap-3">
+        <span className="rounded-xl bg-primary/10 p-3 text-primary">
+          <ReceiptText className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <div>
+          <h2 className="text-xl font-semibold text-foreground">
+            {editingId ? "Update transaction" : "Add a transaction"}
+          </h2>
+          <p className="mt-1 text-sm text-muted">
+            Record a payment or income so your overview stays up to date.
+          </p>
+        </div>
+      </div>
 
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         {/* Transaction type */}
         <div>
-          <label className="mb-2 block text-sm font-medium">
+          <span className="mb-2 block text-sm font-medium text-foreground">
             Transaction type
-          </label>
-          <select
-            name="type"
-            value={formData.type}
-            onChange={handleChange}
-            required
-            className="w-full rounded-lg border border-border bg-background px-4 py-3 text-sm outline-none focus:border-primary"
-          >
-            <option value="expense">Expense</option>
-            <option value="income">Income</option>
-          </select>
+          </span>
+          <div className="grid grid-cols-2 gap-2 rounded-xl bg-background p-1.5">
+            {(["expense", "income"] as const).map((type) => {
+              const isSelected = formData.type === type;
+              const TypeIcon = type === "expense" ? ArrowDownLeft : ArrowUpRight;
+              return (
+                <button
+                  key={type}
+                  type="button"
+                  onClick={() => {
+                    const matchingCategory = categories.find(
+                      (category) => category.type === type
+                    );
+                    setFormData((previous) => ({
+                      ...previous,
+                      type,
+                      category_id: matchingCategory?.id ?? "",
+                    }));
+                  }}
+                  aria-pressed={isSelected}
+                  className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold transition ${
+                    isSelected
+                      ? "bg-card text-foreground shadow-sm"
+                      : "text-muted hover:text-foreground"
+                  }`}
+                >
+                  <TypeIcon
+                    className={`h-4 w-4 ${
+                      type === "expense" ? "text-expense" : "text-primary"
+                    }`}
+                    aria-hidden="true"
+                  />
+                  {type === "expense" ? "Expense" : "Income"}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Account selection */}
         <div>
-          <label className="mb-2 block text-sm font-medium">
+          <label className="mb-2 block text-sm font-medium text-foreground">
             Account
           </label>
           <select
@@ -327,7 +362,7 @@ function formatCurrency(amount: string) {
             value={formData.account_id}
             onChange={handleChange}
             required
-            className="w-full rounded-lg border border-border bg-background px-4 py-3 text-sm outline-none focus:border-primary"
+            className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10"
           >
             <option value="">Select an account</option>
             {accounts.map((account) => (
@@ -340,7 +375,7 @@ function formatCurrency(amount: string) {
 
         {/* Category selection */}
         <div>
-          <label className="mb-2 block text-sm font-medium">
+          <label className="mb-2 block text-sm font-medium text-foreground">
             Category
           </label>
           <select
@@ -349,7 +384,7 @@ function formatCurrency(amount: string) {
             onChange={handleChange}
             required
             disabled={availableCategories.length === 0}
-            className="w-full rounded-lg border border-border bg-background px-4 py-3 text-sm outline-none focus:border-primary disabled:opacity-50"
+            className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10 disabled:opacity-50"
           >
             <option value="">Select a category</option>
             {availableCategories.map((category) => (
@@ -362,7 +397,7 @@ function formatCurrency(amount: string) {
 
         {/* Transaction amount */}
         <div>
-          <label className="mb-2 block text-sm font-medium">
+          <label className="mb-2 block text-sm font-medium text-foreground">
             Amount (LKR)
           </label>
           <input
@@ -375,13 +410,13 @@ function formatCurrency(amount: string) {
             step="0.01"
             placeholder="e.g. 5000.00"
             required
-            className="w-full rounded-lg border border-border bg-background px-4 py-3 text-sm outline-none focus:border-primary"
+            className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10"
           />
         </div>
 
         {/* Transaction date */}
         <div>
-          <label className="mb-2 block text-sm font-medium">
+          <label className="mb-2 block text-sm font-medium text-foreground">
             Date
           </label>
           <input
@@ -390,13 +425,13 @@ function formatCurrency(amount: string) {
             value={formData.transaction_date}
             onChange={handleChange}
             required
-            className="w-full rounded-lg border border-border bg-background px-4 py-3 text-sm outline-none focus:border-primary"
+            className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10"
           />
         </div>
 
         {/* Description */}
         <div>
-          <label className="mb-2 block text-sm font-medium">
+          <label className="mb-2 block text-sm font-medium text-foreground">
             Description
           </label>
           <input
@@ -405,14 +440,14 @@ function formatCurrency(amount: string) {
             value={formData.description}
             onChange={handleChange}
             placeholder="e.g. Monthly grocery shopping"
-            className="w-full rounded-lg border border-border bg-background px-4 py-3 text-sm outline-none focus:border-primary"
+            className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10"
           />
         </div>
       </div>
 
       {/* Display form errors */}
       {error && (
-        <p className="mt-4 text-sm text-red-600">{error}</p>
+        <p className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{error}</p>
       )}
 
       {/* Form buttons */}
@@ -420,7 +455,7 @@ function formatCurrency(amount: string) {
         <button
           type="button"
           onClick={closeForm}
-          className="rounded-lg border border-border px-5 py-3 text-sm font-medium text-muted hover:bg-background"
+          className="rounded-xl border border-border px-5 py-3 text-sm font-semibold text-muted hover:bg-background"
         >
           Cancel
         </button>
@@ -428,7 +463,7 @@ function formatCurrency(amount: string) {
         <button
           type="submit"
           disabled={submitting || accounts.length === 0 || availableCategories.length === 0}
-          className="rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
+          className="rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:brightness-95 disabled:opacity-50"
         >
           {submitting
             ? "Saving..."
@@ -444,21 +479,26 @@ function formatCurrency(amount: string) {
 <>
   {/* Display loading state */}
   {loading && (
-    <p className="text-sm text-muted">
-      Loading your transactions...
-    </p>
+    <div className="space-y-3">
+      {[0, 1, 2, 3].map((item) => (
+        <div key={item} className="h-16 animate-pulse rounded-xl border border-border bg-card" />
+      ))}
+    </div>
   )}
 
   {/* Display errors outside the form */}
   {!loading && error && !showForm && (
-    <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+    <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
       {error}
     </div>
   )}
 
   {/* Display empty state */}
   {!loading && transactions.length === 0 && (
-    <div className="rounded-xl border border-border bg-card p-8 text-center">
+    <div className="rounded-2xl border border-dashed border-border bg-card px-6 py-14 text-center">
+      <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+        <ReceiptText className="h-5 w-5" aria-hidden="true" />
+      </span>
       <h2 className="text-lg font-semibold text-foreground">
         No transactions yet
       </h2>
@@ -471,10 +511,10 @@ function formatCurrency(amount: string) {
 
   {/* Display the transactions table */}
   {!loading && transactions.length > 0 && (
-    <div className="overflow-hidden rounded-xl border border-border bg-card">
+    <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="border-b border-border bg-background text-muted">
+          <thead className="border-b border-border bg-background/70 text-muted">
             <tr>
               <th className="px-5 py-4 font-medium">Description</th>
               <th className="px-5 py-4 font-medium">Category</th>
@@ -509,10 +549,27 @@ function formatCurrency(amount: string) {
               return (
                 <tr
                   key={transaction.id}
-                  className="border-b border-border last:border-0"
+                  className="border-b border-border transition-colors last:border-0 hover:bg-background/70"
                 >
                   <td className="px-5 py-4 font-medium text-foreground">
-                    {transaction.description || "No description"}
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                          transaction.type === "income"
+                            ? "bg-primary/10 text-primary"
+                            : "bg-orange-50 text-expense"
+                        }`}
+                      >
+                        {transaction.type === "income" ? (
+                          <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                        ) : (
+                          <ArrowDownLeft className="h-4 w-4" aria-hidden="true" />
+                        )}
+                      </span>
+                      <span className="truncate">
+                        {transaction.description || "No description"}
+                      </span>
+                    </div>
                   </td>
 
                   <td className="px-5 py-4 text-muted">
@@ -540,24 +597,30 @@ function formatCurrency(amount: string) {
 
                   {/* Transaction editing and deletion actions */}
                   <td className="px-5 py-4">
-                    <div className="flex justify-center gap-3">
+                    <div className="flex justify-center gap-1">
                       <button
                         type="button"
                         onClick={() => openEditForm(transaction)}
-                        className="font-medium text-primary hover:underline"
+                        aria-label={`Edit ${transaction.description || "transaction"}`}
+                        title="Edit transaction"
+                        className="rounded-lg p-2 text-muted transition hover:bg-primary/10 hover:text-primary"
                       >
-                        Edit
+                        <Pencil className="h-4 w-4" aria-hidden="true" />
                       </button>
 
                       <button
                         type="button"
                         onClick={() => handleDelete(transaction.id)}
                         disabled={deletingId === transaction.id}
-                        className="font-medium text-red-600 hover:underline disabled:opacity-50"
+                        aria-label={`Delete ${transaction.description || "transaction"}`}
+                        title={deletingId === transaction.id ? "Deleting..." : "Delete transaction"}
+                        className="rounded-lg p-2 text-muted transition hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
                       >
-                        {deletingId === transaction.id
-                          ? "Deleting..."
-                          : "Delete"}
+                        {deletingId === transaction.id ? (
+                          <span className="text-xs">…</span>
+                        ) : (
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        )}
                       </button>
                     </div>
                   </td>

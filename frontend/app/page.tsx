@@ -11,6 +11,7 @@ import SummaryCard from "@/components/SummaryCard";
 import TransactionList from "@/components/TransactionList";
 import ExpenseChart from "@/components/ExpenseChart";
 import MonthlyOverviewChart from "@/components/MonthlyOverviewChart";
+import { ArrowDownLeft, ArrowUpRight, Wallet } from "lucide-react";
 
 // Import the dashboard API service and response structure.
 import { getDashboard, DashboardData } from "@/lib/dashboard";
@@ -77,7 +78,7 @@ export default function Home() {
   return (
     <AppShell
       title="Welcome to SpendWise"
-      description="Manage your money with clarity and confidence."
+      description="A clear picture of your money, all in one place."
     >
       {/* Display a loading message while retrieving dashboard data. */}
       {loading && (
@@ -106,23 +107,29 @@ export default function Home() {
       {!loading && !error && dashboard && (
         <div className="space-y-8">
           {/* Financial summary cards. */}
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
             <SummaryCard
               title="Total Balance"
               amount={formatCurrency(dashboard.summary.total_balance)}
               description="Across all your accounts"
+              icon={Wallet}
+              tone="green"
             />
 
             <SummaryCard
               title="Total Income"
               amount={formatCurrency(dashboard.summary.monthly_income)}
               description="Income this month"
+              icon={ArrowUpRight}
+              tone="blue"
             />
 
             <SummaryCard
               title="Total Expenses"
               amount={formatCurrency(dashboard.summary.monthly_expense)}
               description="Expenses this month"
+              icon={ArrowDownLeft}
+              tone="orange"
             />
           </div>
 

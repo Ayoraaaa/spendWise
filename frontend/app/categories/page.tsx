@@ -16,6 +16,16 @@ import {
   type Category,
   type CreateCategoryInput,
 } from "@/lib/categories";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  Layers3,
+  Pencil,
+  Plus,
+  Search,
+  Tag,
+  Trash2,
+} from "lucide-react";
 
 export default function CategoriesPage() {
   // Store categories retrieved from the backend.
@@ -34,6 +44,9 @@ export default function CategoriesPage() {
 
   // Store the selected category tab.
   const [activeTab, setActiveTab] = useState<"expense" | "income">("expense");
+
+  // Filter the visible category cards.
+  const [searchTerm, setSearchTerm] = useState("");
 
   // Store API and validation errors.
   const [error, setError] = useState("");
@@ -195,10 +208,19 @@ export default function CategoriesPage() {
     }
   }
 
-  // Display only categories matching the selected tab.
+  // Display categories matching the selected tab and search term.
   const filteredCategories = categories.filter(
-    (category) => category.type === activeTab
+    (category) =>
+      category.type === activeTab &&
+      category.name.toLowerCase().includes(searchTerm.trim().toLowerCase())
   );
+
+  const expenseCount = categories.filter(
+    (category) => category.type === "expense"
+  ).length;
+  const incomeCount = categories.filter(
+    (category) => category.type === "income"
+  ).length;
 
   // Count system-wide and personal categories.
   const systemCount = filteredCategories.filter(
@@ -213,123 +235,146 @@ export default function CategoriesPage() {
       title="Categories"
       description="Organize your income and expenses with categories."
     >
-      {/* Category summary cards */}
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="rounded-xl border border-border bg-card p-5">
-          <p className="text-sm text-muted">System categories</p>
-          <p className="mt-2 text-2xl font-semibold text-foreground">
-            {systemCount}
+      <div className="mb-7 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-medium text-muted">Total categories</p>
+            <span className="rounded-xl bg-primary/10 p-2.5 text-primary">
+              <Layers3 className="h-5 w-5" aria-hidden="true" />
+            </span>
+          </div>
+          <p className="mt-4 text-3xl font-semibold tracking-tight text-foreground">
+            {categories.length}
           </p>
-          <p className="mt-1 text-xs text-muted">
-            Default categories provided by SpendWise
-          </p>
+          <p className="mt-1 text-sm text-muted">Across income and expenses</p>
         </div>
 
-        <div className="rounded-xl border border-border bg-card p-5">
-          <p className="text-sm text-muted">My categories</p>
-          <p className="mt-2 text-2xl font-semibold text-foreground">
-            {personalCount}
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-medium text-muted">Expense groups</p>
+            <span className="rounded-xl bg-orange-100 p-2.5 text-orange-700">
+              <ArrowDownLeft className="h-5 w-5" aria-hidden="true" />
+            </span>
+          </div>
+          <p className="mt-4 text-3xl font-semibold tracking-tight text-foreground">
+            {expenseCount}
           </p>
-          <p className="mt-1 text-xs text-muted">
-            Categories created by you
-          </p>
-        </div>
-      </div>
-
-      {/* Category tabs and create action */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex rounded-lg border border-border bg-card p-1">
-          <button
-            type="button"
-            onClick={() => setActiveTab("expense")}
-            className={`rounded-md px-5 py-2 text-sm font-medium transition ${
-              activeTab === "expense"
-                ? "bg-primary text-white"
-                : "text-muted hover:text-foreground"
-            }`}
-          >
-            Expenses
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab("income")}
-            className={`rounded-md px-5 py-2 text-sm font-medium transition ${
-              activeTab === "income"
-                ? "bg-primary text-white"
-                : "text-muted hover:text-foreground"
-            }`}
-          >
-            Income
-          </button>
+          <p className="mt-1 text-sm text-muted">Organize where money goes</p>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreateForm}
-          className="rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90"
-        >
-          + Add Category
-        </button>
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-medium text-muted">Income groups</p>
+            <span className="rounded-xl bg-emerald-100 p-2.5 text-emerald-700">
+              <ArrowUpRight className="h-5 w-5" aria-hidden="true" />
+            </span>
+          </div>
+          <p className="mt-4 text-3xl font-semibold tracking-tight text-foreground">
+            {incomeCount}
+          </p>
+          <p className="mt-1 text-sm text-muted">Track where money comes from</p>
+        </div>
       </div>
 
       {/* Category creation and editing form */}
       {showForm && (
         <form
           onSubmit={handleSubmit}
-          className="mb-6 rounded-xl border border-border bg-card p-6"
+          className="mb-7 rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-7"
         >
-          <h2 className="mb-5 text-lg font-semibold text-foreground">
-            {editingId ? "Edit Category" : "Create a New Category"}
-          </h2>
+          <div className="mb-6 flex items-start justify-between gap-4">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
+                {editingId ? "Personal category" : "New category"}
+              </p>
+              <h2 className="mt-2 text-xl font-semibold text-foreground">
+                {editingId ? "Rename category" : "Make it yours"}
+              </h2>
+              <p className="mt-1 text-sm text-muted">
+                Give your transactions a clear place to belong.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={closeForm}
+              aria-label="Close category form"
+              className="rounded-lg p-2 text-muted transition hover:bg-background hover:text-foreground"
+            >
+              <span aria-hidden="true" className="text-xl leading-none">×</span>
+            </button>
+          </div>
 
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-[minmax(0,1.3fr)_minmax(240px,0.7fr)]">
             {/* Category name */}
             <div>
-              <label className="mb-2 block text-sm font-medium">
+              <label htmlFor="category-name" className="mb-2 block text-sm font-medium text-foreground">
                 Category name
               </label>
 
               <input
                 type="text"
+                id="category-name"
                 name="name"
                 value={formData.name}
                 onChange={handleChange}
-                placeholder="e.g. Groceries"
+                placeholder="e.g. Groceries, Salary, Transport"
                 maxLength={100}
                 required
-                className="w-full rounded-lg border border-border bg-background px-4 py-3 text-sm outline-none focus:border-primary"
+                autoFocus
+                className="w-full rounded-xl border border-border bg-background px-4 py-3.5 text-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10"
               />
             </div>
 
-            {/* Category type */}
+            {/* Category type selector */}
             <div>
-              <label className="mb-2 block text-sm font-medium">
-                Category type
-              </label>
+              <span className="mb-2 block text-sm font-medium text-foreground">
+                This category is for
+              </span>
+              <div className="grid grid-cols-2 gap-2 rounded-xl bg-background p-1.5">
+                {(["expense", "income"] as const).map((type) => {
+                  const isSelected = formData.type === type;
+                  const TypeIcon = type === "expense" ? ArrowDownLeft : ArrowUpRight;
 
-              <select
-                name="type"
-                value={formData.type}
-                onChange={handleChange}
-                disabled={Boolean(editingId)}
-                className="w-full rounded-lg border border-border bg-background px-4 py-3 text-sm outline-none focus:border-primary disabled:opacity-60"
-              >
-                <option value="expense">Expense</option>
-                <option value="income">Income</option>
-              </select>
+                  return (
+                    <button
+                      key={type}
+                      type="button"
+                      onClick={() =>
+                        setFormData((previous) => ({ ...previous, type }))
+                      }
+                      disabled={Boolean(editingId)}
+                      aria-pressed={isSelected}
+                      className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-70 ${
+                        isSelected
+                          ? "bg-card text-foreground shadow-sm"
+                          : "text-muted hover:text-foreground"
+                      }`}
+                    >
+                      <TypeIcon
+                        className={`h-4 w-4 ${
+                          type === "expense" ? "text-orange-600" : "text-primary"
+                        }`}
+                        aria-hidden="true"
+                      />
+                      {type === "expense" ? "Expense" : "Income"}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
 
           {error && (
-            <p className="mt-4 text-sm text-red-600">{error}</p>
+            <p className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+              {error}
+            </p>
           )}
 
-          <div className="mt-6 flex justify-end gap-3">
+          <div className="mt-7 flex flex-col-reverse justify-end gap-3 sm:flex-row">
             <button
               type="button"
               onClick={closeForm}
-              className="rounded-lg border border-border px-5 py-3 text-sm font-medium text-muted hover:bg-background"
+              className="rounded-xl border border-border px-5 py-3 text-sm font-semibold text-muted transition hover:bg-background hover:text-foreground"
             >
               Cancel
             </button>
@@ -337,7 +382,7 @@ export default function CategoriesPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
+              className="rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitting
                 ? "Saving..."
@@ -349,107 +394,184 @@ export default function CategoriesPage() {
         </form>
       )}
 
+      <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-lg font-semibold text-foreground">Your categories</h2>
+          <p className="mt-1 text-sm text-muted">
+            {systemCount} defaults · {personalCount} created by you
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <label className="relative block sm:w-64">
+            <Search
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={searchTerm}
+              onChange={(event) => setSearchTerm(event.target.value)}
+              placeholder="Find a category"
+              aria-label="Search categories"
+              className="w-full rounded-xl border border-border bg-card py-2.5 pl-10 pr-4 text-sm outline-none transition placeholder:text-muted focus:border-primary focus:ring-4 focus:ring-primary/10"
+            />
+          </label>
+
+          <button
+            type="button"
+            onClick={openCreateForm}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-95"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Add category
+          </button>
+        </div>
+      </div>
+
+      <div className="mb-5 flex items-center justify-between gap-4 border-b border-border">
+        <div className="flex gap-6">
+          {(["expense", "income"] as const).map((type) => {
+            const isSelected = activeTab === type;
+            const count = type === "expense" ? expenseCount : incomeCount;
+
+            return (
+              <button
+                key={type}
+                type="button"
+                onClick={() => setActiveTab(type)}
+                aria-pressed={isSelected}
+                className={`relative -mb-px flex items-center gap-2 border-b-2 px-1 pb-3 text-sm font-semibold transition ${
+                  isSelected
+                    ? "border-primary text-primary"
+                    : "border-transparent text-muted hover:text-foreground"
+                }`}
+              >
+                {type === "expense" ? "Expenses" : "Income"}
+                <span
+                  className={`rounded-full px-2 py-0.5 text-xs ${
+                    isSelected
+                      ? "bg-primary/10 text-primary"
+                      : "bg-background text-muted"
+                  }`}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <span className="hidden pb-3 text-xs text-muted sm:inline">
+          System defaults and your own
+        </span>
+      </div>
+
       {/* Display loading state */}
       {loading && (
-        <p className="text-sm text-muted">Loading categories...</p>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {[0, 1, 2, 3, 4, 5].map((item) => (
+            <div
+              key={item}
+              className="h-24 animate-pulse rounded-2xl border border-border bg-card"
+            />
+          ))}
+        </div>
       )}
 
       {/* Display errors */}
       {!loading && error && !showForm && (
-        <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
           {error}
         </div>
       )}
 
       {/* Display empty state */}
       {!loading && filteredCategories.length === 0 && (
-        <div className="rounded-xl border border-border bg-card p-8 text-center">
-          <h2 className="text-lg font-semibold text-foreground">
-            No {activeTab} categories found
-          </h2>
-
-          <p className="mt-2 text-sm text-muted">
-            Create a custom category to organize your {activeTab}s.
+        <div className="rounded-2xl border border-dashed border-border bg-card px-6 py-14 text-center">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+            <Tag className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <h3 className="mt-4 text-lg font-semibold text-foreground">
+            {searchTerm
+              ? "No matching categories"
+              : `No ${activeTab} categories yet`}
+          </h3>
+          <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-muted">
+            {searchTerm
+              ? "Try another search, or clear the search field."
+              : `Add a personal ${activeTab} category to keep your finances organized.`}
           </p>
         </div>
       )}
 
-      {/* Display the categories table */}
+      {/* Display categories as cards */}
       {!loading && filteredCategories.length > 0 && (
-        <div className="overflow-hidden rounded-xl border border-border bg-card">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-border bg-background text-muted">
-                <tr>
-                  <th className="px-5 py-4 font-medium">Category name</th>
-                  <th className="px-5 py-4 font-medium">Type</th>
-                  <th className="px-5 py-4 font-medium">Category source</th>
-                  <th className="px-5 py-4 text-center font-medium">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {filteredCategories.map((category, index) => {
+            const isPersonal = categoryIsPersonal(category);
+            const tones = [
+              "bg-emerald-50 text-emerald-700",
+              "bg-sky-50 text-sky-700",
+              "bg-violet-50 text-violet-700",
+              "bg-amber-50 text-amber-700",
+              "bg-rose-50 text-rose-700",
+            ];
+            const tone = tones[index % tones.length];
 
-              <tbody>
-                {filteredCategories.map((category) => (
-                  <tr
-                    key={category.id}
-                    className="border-b border-border last:border-0"
-                  >
-                    <td className="px-5 py-4 font-medium text-foreground">
-                      {category.name}
-                    </td>
+            return (
+              <article
+                key={category.id}
+                className="group flex min-w-0 items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md sm:p-5"
+              >
+                <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${tone}`}>
+                  <Tag className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <h3 className="truncate font-semibold text-foreground">
+                    {category.name}
+                  </h3>
+                  <div className="mt-1.5 flex items-center gap-2">
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                        isPersonal
+                          ? "bg-primary/10 text-primary"
+                          : "bg-background text-muted"
+                      }`}
+                    >
+                      {isPersonal ? "Yours" : "Default"}
+                    </span>
+                    <span className="text-xs text-muted">
+                      {activeTab === "expense" ? "Expense" : "Income"}
+                    </span>
+                  </div>
+                </div>
 
-                    <td className="px-5 py-4 capitalize text-muted">
-                      {category.type}
-                    </td>
-
-                    <td className="px-5 py-4">
-                      {categoryIsPersonal(category) ? (
-                        <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
-                          Personal
-                        </span>
-                      ) : (
-                        <span className="rounded-full bg-background px-3 py-1 text-xs font-medium text-muted">
-                          System
-                        </span>
-                      )}
-                    </td>
-
-                    {/* Only personal categories can be modified. */}
-                    <td className="px-5 py-4">
-                      {categoryIsPersonal(category) ? (
-                        <div className="flex justify-center gap-3">
-                          <button
-                            type="button"
-                            onClick={() => openEditForm(category)}
-                            className="font-medium text-primary hover:underline"
-                          >
-                            Edit
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(category.id)}
-                            disabled={deletingId === category.id}
-                            className="font-medium text-red-600 hover:underline disabled:opacity-50"
-                          >
-                            {deletingId === category.id
-                              ? "Deleting..."
-                              : "Delete"}
-                          </button>
-                        </div>
-                      ) : (
-                        <span className="text-center text-xs text-muted">
-                          Default category
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                {isPersonal && (
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => openEditForm(category)}
+                      aria-label={`Edit ${category.name}`}
+                      title="Edit category"
+                      className="rounded-lg p-2 text-muted transition hover:bg-primary/10 hover:text-primary"
+                    >
+                      <Pencil className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(category.id)}
+                      disabled={deletingId === category.id}
+                      aria-label={`Delete ${category.name}`}
+                      title={deletingId === category.id ? "Deleting..." : "Delete category"}
+                      className="rounded-lg p-2 text-muted transition hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                )}
+              </article>
+            );
+          })}
         </div>
       )}
     </AppShell>
