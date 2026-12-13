@@ -113,6 +113,27 @@ func main() {
 	// Retrieve all dashboard information for the authenticated user.
 	dashboardRoutes.GET("", handlers.GetDashboard(db))
 
+	// Create the budget management route group.
+	budgetRoutes := router.Group("/api/budgets")
+
+	// Require authentication for all budget endpoints.
+	budgetRoutes.Use(middleware.Authenticate(db))
+
+	// Retrieve all budgets belonging to the authenticated user.
+	budgetRoutes.GET("", handlers.GetBudgets(db))
+
+	// Create a new budget for the authenticated user.
+	budgetRoutes.POST("", handlers.CreateBudget(db))
+
+	// Retrieve one budget belonging to the authenticated user.
+	budgetRoutes.GET("/:id", handlers.GetBudgetByID(db))
+
+	// Update a budget belonging to the authenticated user.
+	budgetRoutes.PUT("/:id", handlers.UpdateBudget(db))
+
+	// Delete a budget belonging to the authenticated user.
+	budgetRoutes.DELETE("/:id", handlers.DeleteBudget(db))
+
 	// Health check endpoint
 	router.GET("/health", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{
