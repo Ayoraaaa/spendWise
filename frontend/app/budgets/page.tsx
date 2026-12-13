@@ -11,6 +11,14 @@ import {
   type Budget,
   type BudgetInput,
 } from "@/lib/budgets";
+import {
+  CalendarRange,
+  CircleDollarSign,
+  Pencil,
+  Plus,
+  Target,
+  Trash2,
+} from "lucide-react";
 
 function formatCurrency(amount: string | number): string {
   return new Intl.NumberFormat("en-LK", {
@@ -180,31 +188,42 @@ export default function BudgetsPage() {
         <button
           type="button"
           onClick={openCreateForm}
-          className="rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90"
+          className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-sm transition hover:brightness-95"
         >
-          + Add Budget
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          Add budget
         </button>
       </div>
 
       {showForm && (
         <form
           onSubmit={handleSubmit}
-          className="mb-6 rounded-xl border border-border bg-card p-6"
+          className="mb-6 rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-7"
         >
-          <h2 className="mb-5 text-lg font-semibold text-foreground">
-            {editingId ? "Edit Budget" : "Create a New Budget"}
-          </h2>
+          <div className="mb-6 flex items-start gap-3">
+            <span className="rounded-xl bg-primary/10 p-3 text-primary">
+              <Target className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div>
+              <h2 className="text-xl font-semibold text-foreground">
+                {editingId ? "Adjust your budget" : "Set a spending target"}
+              </h2>
+              <p className="mt-1 text-sm text-muted">
+                Choose what to track and the dates you want to cover.
+              </p>
+            </div>
+          </div>
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <div>
-              <label className="mb-2 block text-sm font-medium">
+              <label className="mb-2 block text-sm font-medium text-foreground">
                 Category
               </label>
               <select
                 name="category_id"
                 value={formData.category_id ?? ""}
                 onChange={handleChange}
-                className="w-full rounded-lg border border-border bg-background px-4 py-3 text-sm outline-none focus:border-primary"
+                className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10"
               >
                 <option value="">All expenses</option>
                 {categories.map((category) => (
@@ -216,7 +235,7 @@ export default function BudgetsPage() {
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium">
+              <label className="mb-2 block text-sm font-medium text-foreground">
                 Budget amount (LKR)
               </label>
               <input
@@ -229,12 +248,12 @@ export default function BudgetsPage() {
                 step="0.01"
                 placeholder="e.g. 50000.00"
                 required
-                className="w-full rounded-lg border border-border bg-background px-4 py-3 text-sm outline-none focus:border-primary"
+                className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10"
               />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium">
+              <label className="mb-2 block text-sm font-medium text-foreground">
                 Period start
               </label>
               <input
@@ -243,12 +262,12 @@ export default function BudgetsPage() {
                 value={formData.period_start}
                 onChange={handleChange}
                 required
-                className="w-full rounded-lg border border-border bg-background px-4 py-3 text-sm outline-none focus:border-primary"
+                className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10"
               />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium">
+              <label className="mb-2 block text-sm font-medium text-foreground">
                 Period end
               </label>
               <input
@@ -257,25 +276,25 @@ export default function BudgetsPage() {
                 value={formData.period_end}
                 onChange={handleChange}
                 required
-                className="w-full rounded-lg border border-border bg-background px-4 py-3 text-sm outline-none focus:border-primary"
+                className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10"
               />
             </div>
           </div>
 
-          {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
+          {error && <p className="mt-4 rounded-lg bg-danger-surface px-4 py-3 text-sm text-danger" role="alert">{error}</p>}
 
           <div className="mt-6 flex justify-end gap-3">
             <button
               type="button"
               onClick={closeForm}
-              className="rounded-lg border border-border px-5 py-3 text-sm font-medium text-muted hover:bg-background"
+              className="rounded-xl border border-border px-5 py-3 text-sm font-semibold text-muted hover:bg-background"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
+              className="rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-sm transition hover:brightness-95 disabled:opacity-50"
             >
               {submitting
                 ? "Saving..."
@@ -288,17 +307,24 @@ export default function BudgetsPage() {
       )}
 
       {loading && (
-        <p className="text-sm text-muted">Loading your budgets...</p>
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          {[0, 1].map((item) => (
+            <div key={item} className="h-56 animate-pulse rounded-2xl border border-border bg-card" />
+          ))}
+        </div>
       )}
 
       {!loading && error && !showForm && (
-        <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        <div className="mb-4 rounded-xl border border-danger/20 bg-danger-surface p-4 text-sm text-danger" role="alert">
           {error}
         </div>
       )}
 
       {!loading && budgets.length === 0 && (
-        <div className="rounded-xl border border-border bg-card p-8 text-center">
+        <div className="rounded-2xl border border-dashed border-border bg-card px-6 py-14 text-center">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+            <Target className="h-5 w-5" aria-hidden="true" />
+          </span>
           <h2 className="text-lg font-semibold text-foreground">
             No budgets yet
           </h2>
@@ -320,34 +346,48 @@ export default function BudgetsPage() {
             return (
               <article
                 key={budget.id}
-                className="rounded-xl border border-border bg-card p-6"
+                className="rounded-2xl border border-border bg-card p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-6"
               >
                 <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <h2 className="text-lg font-semibold text-foreground">
-                      {budget.category_name}
-                    </h2>
-                    <p className="mt-1 text-sm text-muted">
-                      {formatDate(budget.period_start)} -{" "}
-                      {formatDate(budget.period_end)}
-                    </p>
+                  <div className="flex min-w-0 items-start gap-3">
+                    <span className="rounded-xl bg-primary/10 p-2.5 text-primary">
+                      <CircleDollarSign className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <h2 className="truncate text-lg font-semibold text-foreground">
+                        {budget.category_name}
+                      </h2>
+                      <p className="mt-1 flex items-center gap-1.5 text-sm text-muted">
+                        <CalendarRange className="h-3.5 w-3.5" aria-hidden="true" />
+                        {formatDate(budget.period_start)} -{" "}
+                        {formatDate(budget.period_end)}
+                      </p>
+                    </div>
                   </div>
 
-                  <div className="flex gap-3 text-sm">
+                  <div className="flex shrink-0 gap-1">
                     <button
                       type="button"
                       onClick={() => openEditForm(budget)}
-                      className="font-medium text-primary hover:underline"
+                      aria-label={`Edit ${budget.category_name} budget`}
+                      title="Edit budget"
+                      className="rounded-lg p-2 text-muted transition hover:bg-primary/10 hover:text-primary"
                     >
-                      Edit
+                      <Pencil className="h-4 w-4" aria-hidden="true" />
                     </button>
                     <button
                       type="button"
                       onClick={() => handleDelete(budget.id)}
                       disabled={deletingId === budget.id}
-                      className="font-medium text-red-600 hover:underline disabled:opacity-50"
+                      aria-label={`Delete ${budget.category_name} budget`}
+                      title={deletingId === budget.id ? "Deleting..." : "Delete budget"}
+                      className="rounded-lg p-2 text-muted transition hover:bg-danger-surface hover:text-danger disabled:opacity-50"
                     >
-                      {deletingId === budget.id ? "Deleting..." : "Delete"}
+                      {deletingId === budget.id ? (
+                        <span className="text-xs">…</span>
+                      ) : (
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      )}
                     </button>
                   </div>
                 </div>
@@ -379,7 +419,7 @@ export default function BudgetsPage() {
 
                   <p
                     className={`mt-3 text-sm font-medium ${
-                      overBudget ? "text-red-600" : "text-primary"
+                      overBudget ? "text-danger" : "text-primary"
                     }`}
                   >
                     {overBudget

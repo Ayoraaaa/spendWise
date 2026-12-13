@@ -13,6 +13,7 @@ import {
   Legend,
   ResponsiveContainer,
 } from "recharts";
+import { CalendarDays } from "lucide-react";
 
 // Import the monthly overview structure from the dashboard service.
 import { MonthlyOverview } from "@/lib/dashboard";
@@ -51,23 +52,33 @@ export default function MonthlyOverviewChart({
   }));
 
   return (
-    <section className="rounded-xl border border-border bg-card p-6 shadow-sm">
+    <section className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
       {/* Display the chart heading and description. */}
-      <div>
-        <h2 className="text-lg font-semibold text-foreground">
-          Income vs. Expenses
-        </h2>
+      <div className="flex items-start gap-3">
+        <span className="rounded-xl bg-info-surface p-2.5 text-info">
+          <CalendarDays className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <div>
+          <h2 className="text-lg font-semibold text-foreground">
+            Income vs. Expenses
+          </h2>
 
-        <p className="mt-1 text-sm text-muted">
-          Your financial activity over the last six months
-        </p>
+          <p className="mt-1 text-sm text-muted">
+            Your financial activity over the last six months
+          </p>
+        </div>
       </div>
 
       {/* Display a message if no monthly information is available. */}
       {chartData.length === 0 ? (
-        <p className="py-12 text-center text-sm text-muted">
-          No monthly financial data available yet.
-        </p>
+        <div className="mt-5 flex flex-col items-center rounded-xl bg-background px-6 py-10 text-center">
+          <p className="text-sm font-medium text-foreground">
+            Your monthly trends will appear here
+          </p>
+          <p className="mt-1 text-sm text-muted">
+            Add transactions to start comparing income and expenses.
+          </p>
+        </div>
       ) : (
         <div className="mt-6 h-72 w-full">
           <ResponsiveContainer width="100%" height="100%">
@@ -79,7 +90,7 @@ export default function MonthlyOverviewChart({
               <CartesianGrid
                 strokeDasharray="3 3"
                 vertical={false}
-                stroke="#E5ECE8"
+                stroke="var(--border)"
               />
 
               {/* Display the month labels along the horizontal axis. */}
@@ -87,7 +98,7 @@ export default function MonthlyOverviewChart({
                 dataKey="month"
                 tickLine={false}
                 axisLine={false}
-                tick={{ fill: "#64736D", fontSize: 12 }}
+                tick={{ fill: "var(--muted)", fontSize: 12 }}
               />
 
               {/* Display the financial amounts along the vertical axis. */}
@@ -96,7 +107,7 @@ export default function MonthlyOverviewChart({
                 tickLine={false}
                 axisLine={false}
                 width={85}
-                tick={{ fill: "#64736D", fontSize: 11 }}
+                tick={{ fill: "var(--muted)", fontSize: 11 }}
               />
 
               {/* Display exact amounts when hovering over a bar. */}
@@ -106,9 +117,11 @@ export default function MonthlyOverviewChart({
                   name === "income" ? "Income" : "Expenses",
                 ]}
                 contentStyle={{
-                  borderRadius: "8px",
-                  borderColor: "#E5ECE8",
-                  boxShadow: "0 4px 14px rgba(23, 43, 39, 0.1)",
+                  borderRadius: "12px",
+                  borderColor: "var(--border)",
+                  backgroundColor: "var(--card)",
+                  color: "var(--foreground)",
+                  boxShadow: "0 8px 24px rgba(0, 0, 0, 0.18)",
                 }}
               />
 

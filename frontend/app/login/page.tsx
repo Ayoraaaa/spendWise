@@ -11,7 +11,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 
 // Import icons.
-import { Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
 
 // Define the structure of a successful login response.
 interface LoginResponse {
@@ -109,11 +109,11 @@ export default function LoginPage() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-background p-4 md:p-8">
       {/* Login card */}
-      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
+      <div className="w-full max-w-md rounded-3xl border border-border bg-card p-6 shadow-xl shadow-foreground/5 sm:p-9">
 
         {/* SpendWise logo */}
         <div className="mb-6 flex justify-center">
-          <div className="h-[88px] w-40 overflow-hidden">
+          <div className="h-[88px] w-40 overflow-hidden rounded-xl bg-white px-2">
             <Image
               src="/spendwise-logo.png"
               alt="SpendWise"
@@ -158,7 +158,7 @@ export default function LoginPage() {
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 required
-                className="w-full rounded-lg border border-border bg-background py-3 pl-11 pr-4 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+                className="w-full rounded-xl border border-border bg-background py-3.5 pl-11 pr-4 text-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10"
               />
             </div>
           </div>
@@ -182,7 +182,7 @@ export default function LoginPage() {
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 required
-                className="w-full rounded-lg border border-border bg-background py-3 pl-11 pr-12 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+                className="w-full rounded-xl border border-border bg-background py-3.5 pl-11 pr-12 text-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10"
               />
 
               {/* Toggle password visibility */}
@@ -203,7 +203,7 @@ export default function LoginPage() {
 
           {/* Display backend or network errors */}
           {errorMessage && (
-            <p className="rounded-lg bg-red-50 p-3 text-sm text-red-600">
+            <p className="rounded-xl bg-danger-surface p-3 text-sm text-danger" role="alert">
               {errorMessage}
             </p>
           )}
@@ -212,9 +212,10 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full rounded-lg bg-primary py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3.5 text-sm font-semibold text-primary-foreground transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isLoading ? "Signing in..." : "Sign in"}
+            {!isLoading && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
           </button>
         </form>
 
