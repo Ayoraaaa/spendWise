@@ -1,4 +1,3 @@
-=
 -- +goose StatementBegin
 CREATE OR REPLACE FUNCTION check_category_owner_and_type()
 RETURNS TRIGGER AS $$

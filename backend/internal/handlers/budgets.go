@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"regexp"
 	"strings"
@@ -142,6 +143,7 @@ func CreateBudget(db BudgetDB) gin.HandlerFunc {
 			PeriodEnd   time.Time `json:"period_end"`
 			CreatedAt   time.Time `json:"created_at"`
 		}
+		var categoryID string
 
 		// Insert the budget while associating it with the authenticated user.
 		err := db.QueryRow(
@@ -149,7 +151,7 @@ func CreateBudget(db BudgetDB) gin.HandlerFunc {
 			`INSERT INTO budgets
 				(user_id, category_id, amount, period_start, period_end)
 			 VALUES ($1, $2, $3, $4, $5)
-			 RETURNING id::text, category_id::text, amount::text,
+			 RETURNING id::text, COALESCE(category_id::text, ''), amount::text,
 			 period_start, period_end, created_at`,
 			userID,
 			req.CategoryID,
@@ -158,7 +160,7 @@ func CreateBudget(db BudgetDB) gin.HandlerFunc {
 			req.PeriodEnd,
 		).Scan(
 			&budget.ID,
-			&budget.CategoryID,
+			&categoryID,
 			&budget.Amount,
 			&budget.PeriodStart,
 			&budget.PeriodEnd,
@@ -180,10 +182,15 @@ func CreateBudget(db BudgetDB) gin.HandlerFunc {
 				}
 			}
 
+			log.Printf("Create budget database error: %v", err)
 			c.JSON(http.StatusInternalServerError, gin.H{
 				"error": "Could not create budget",
 			})
 			return
+		}
+
+		if categoryID != "" {
+			budget.CategoryID = &categoryID
 		}
 
 		// Return the newly created budget.
@@ -207,7 +214,7 @@ func GetBudgets(db BudgetDB) gin.HandlerFunc {
 			c.Request.Context(),
 			`SELECT
 				b.id::text,
-				b.category_id::text,
+				COALESCE(b.category_id::text, ''),
 				COALESCE(cat.name, 'All Expenses'),
 				b.amount::text,
 				b.period_start::text,
@@ -242,7 +249,7 @@ func GetBudgets(db BudgetDB) gin.HandlerFunc {
 		// Read each budget returned by PostgreSQL.
 		for rows.Next() {
 			var id string
-			var categoryID *string
+			var categoryID string
 			var categoryName string
 			var amount string
 			var periodStart string
@@ -267,10 +274,15 @@ func GetBudgets(db BudgetDB) gin.HandlerFunc {
 				return
 			}
 
+			var categoryIDValue *string
+			if categoryID != "" {
+				categoryIDValue = &categoryID
+			}
+
 			// Add the budget and its spending information to the response.
 			budgets = append(budgets, gin.H{
 				"id":            id,
-				"category_id":   categoryID,
+				"category_id":   categoryIDValue,
 				"category_name": categoryName,
 				"amount":        amount,
 				"period_start":  periodStart,
@@ -318,13 +330,14 @@ func GetBudgetByID(db BudgetDB) gin.HandlerFunc {
 			CreatedAt    string  `json:"created_at"`
 			Spent        string  `json:"spent"`
 		}
+		var categoryID string
 
 		// Retrieve the budget and calculate its spending.
 		err := db.QueryRow(
 			c.Request.Context(),
 			`SELECT
 				b.id::text,
-				b.category_id::text,
+				COALESCE(b.category_id::text, ''),
 				COALESCE(cat.name, 'All Expenses'),
 				b.amount::text,
 				b.period_start::text,
@@ -344,7 +357,7 @@ func GetBudgetByID(db BudgetDB) gin.HandlerFunc {
 			userID,
 		).Scan(
 			&budget.ID,
-			&budget.CategoryID,
+			&categoryID,
 			&budget.CategoryName,
 			&budget.Amount,
 			&budget.PeriodStart,
@@ -357,6 +370,10 @@ func GetBudgetByID(db BudgetDB) gin.HandlerFunc {
 		if errors.Is(err, pgx.ErrNoRows) {
 			c.JSON(http.StatusNotFound, gin.H{"error": "Budget not found"})
 			return
+		}
+
+		if categoryID != "" {
+			budget.CategoryID = &categoryID
 		}
 
 		// Handle unexpected database errors.
@@ -435,6 +452,7 @@ func UpdateBudget(db BudgetDB) gin.HandlerFunc {
 			PeriodStart time.Time `json:"period_start"`
 			PeriodEnd   time.Time `json:"period_end"`
 		}
+		var categoryID string
 
 		// Update only the budget belonging to the authenticated user.
 		err := db.QueryRow(
@@ -445,7 +463,7 @@ func UpdateBudget(db BudgetDB) gin.HandlerFunc {
 			     period_start = $3,
 			     period_end = $4
 			 WHERE id::text = $5 AND user_id = $6
-			 RETURNING id::text, category_id::text, amount::text,
+			 RETURNING id::text, COALESCE(category_id::text, ''), amount::text,
 			 period_start, period_end`,
 			req.CategoryID,
 			req.Amount,
@@ -455,7 +473,7 @@ func UpdateBudget(db BudgetDB) gin.HandlerFunc {
 			userID,
 		).Scan(
 			&budget.ID,
-			&budget.CategoryID,
+			&categoryID,
 			&budget.Amount,
 			&budget.PeriodStart,
 			&budget.PeriodEnd,
@@ -465,6 +483,10 @@ func UpdateBudget(db BudgetDB) gin.HandlerFunc {
 		if errors.Is(err, pgx.ErrNoRows) {
 			c.JSON(http.StatusNotFound, gin.H{"error": "Budget not found"})
 			return
+		}
+
+		if categoryID != "" {
+			budget.CategoryID = &categoryID
 		}
 
 		// Handle invalid database references and constraint violations.

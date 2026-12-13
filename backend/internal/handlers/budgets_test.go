@@ -310,7 +310,7 @@ func TestCreateBudgetTrimsPeriodWhitespace(t *testing.T) {
 		queryRow: &budgetFakeRow{
 			data: []any{
 				"budget-123",
-				nil,
+				"",
 				"10000.00",
 				time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC),
 				time.Date(2026, 12, 31, 0, 0, 0, 0, time.UTC),
