@@ -19,9 +19,9 @@ export default function SummaryCard({
   tone,
 }: SummaryCardProps) {
   const toneStyles = {
-    green: "bg-emerald-50 text-emerald-700",
-    blue: "bg-sky-50 text-sky-700",
-    orange: "bg-orange-50 text-orange-700",
+    green: "bg-positive-surface text-positive",
+    blue: "bg-info-surface text-info",
+    orange: "bg-warning-surface text-warning",
   };
 
   return (

@@ -10,6 +10,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
+import { PieChart as PieChartIcon } from "lucide-react";
 
 // Import the category expense structure from the dashboard service.
 import { CategoryExpense } from "@/lib/dashboard";
@@ -51,22 +52,32 @@ export default function ExpenseChart({ expenses }: ExpenseChartProps) {
   );
 
   return (
-    <section className="rounded-lg border border-border bg-card p-5 shadow-sm sm:p-6">
+    <section className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
       {/* Display the chart heading. */}
-      <div>
-        <h2 className="text-lg font-semibold text-foreground">
-          Expense Breakdown
-        </h2>
-        <p className="mt-1 text-sm text-muted">
-          Spending versus budget by category
-        </p>
+      <div className="flex items-start gap-3">
+        <span className="rounded-xl bg-warning-surface p-2.5 text-warning">
+          <PieChartIcon className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <div>
+          <h2 className="text-lg font-semibold text-foreground">
+            Expense Breakdown
+          </h2>
+          <p className="mt-1 text-sm text-muted">
+            Spending versus budget by category
+          </p>
+        </div>
       </div>
 
       {/* Display a message when there is no spending information. */}
       {expenseData.length === 0 ? (
-        <p className="py-12 text-center text-sm text-muted">
-          No expense data available yet.
-        </p>
+        <div className="mt-5 flex flex-col items-center rounded-xl bg-background px-6 py-10 text-center">
+          <p className="text-sm font-medium text-foreground">
+            No expense breakdown yet
+          </p>
+          <p className="mt-1 text-sm text-muted">
+            Your categorized spending will show up here.
+          </p>
+        </div>
       ) : (
         <div className="mt-5 grid items-center gap-5 md:grid-cols-[minmax(220px,0.9fr)_1.1fr] md:gap-8">
           {/* Display the expense donut chart. */}
@@ -103,9 +114,11 @@ export default function ExpenseChart({ expenses }: ExpenseChartProps) {
                     "Spent",
                   ]}
                   contentStyle={{
-                    borderRadius: "8px",
-                    borderColor: "#E5ECE8",
-                    boxShadow: "0 4px 14px rgba(23, 43, 39, 0.1)",
+                    borderRadius: "12px",
+                    borderColor: "var(--border)",
+                    backgroundColor: "var(--card)",
+                    color: "var(--foreground)",
+                    boxShadow: "0 8px 24px rgba(0, 0, 0, 0.18)",
                   }}
                 />
               </PieChart>
@@ -172,7 +185,7 @@ export default function ExpenseChart({ expenses }: ExpenseChartProps) {
                         isOverBudget
                           ? "text-expense"
                           : isNearBudget
-                            ? "text-amber-700"
+                            ? "text-warning"
                             : "text-primary"
                       }`}
                     >
@@ -205,7 +218,7 @@ export default function ExpenseChart({ expenses }: ExpenseChartProps) {
                         isOverBudget
                           ? "bg-expense"
                           : isNearBudget
-                            ? "bg-amber-500"
+                            ? "bg-warning"
                             : "bg-primary"
                       }`}
                       style={{

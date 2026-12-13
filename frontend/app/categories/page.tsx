@@ -252,7 +252,7 @@ export default function CategoriesPage() {
         <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
           <div className="flex items-center justify-between">
             <p className="text-sm font-medium text-muted">Expense groups</p>
-            <span className="rounded-xl bg-orange-100 p-2.5 text-orange-700">
+            <span className="rounded-xl bg-warning-surface p-2.5 text-warning">
               <ArrowDownLeft className="h-5 w-5" aria-hidden="true" />
             </span>
           </div>
@@ -265,7 +265,7 @@ export default function CategoriesPage() {
         <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
           <div className="flex items-center justify-between">
             <p className="text-sm font-medium text-muted">Income groups</p>
-            <span className="rounded-xl bg-emerald-100 p-2.5 text-emerald-700">
+            <span className="rounded-xl bg-positive-surface p-2.5 text-positive">
               <ArrowUpRight className="h-5 w-5" aria-hidden="true" />
             </span>
           </div>
@@ -352,7 +352,7 @@ export default function CategoriesPage() {
                     >
                       <TypeIcon
                         className={`h-4 w-4 ${
-                          type === "expense" ? "text-orange-600" : "text-primary"
+                          type === "expense" ? "text-warning" : "text-primary"
                         }`}
                         aria-hidden="true"
                       />
@@ -365,7 +365,7 @@ export default function CategoriesPage() {
           </div>
 
           {error && (
-            <p className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+            <p className="mt-4 rounded-lg bg-danger-surface px-4 py-3 text-sm text-danger" role="alert">
               {error}
             </p>
           )}
@@ -382,7 +382,7 @@ export default function CategoriesPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-sm transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitting
                 ? "Saving..."
@@ -421,7 +421,7 @@ export default function CategoriesPage() {
           <button
             type="button"
             onClick={openCreateForm}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-95"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:brightness-95"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             Add category
@@ -480,7 +480,7 @@ export default function CategoriesPage() {
 
       {/* Display errors */}
       {!loading && error && !showForm && (
-        <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
+        <div className="mb-4 rounded-xl border border-danger/20 bg-danger-surface p-4 text-sm text-danger" role="alert">
           {error}
         </div>
       )}
@@ -510,11 +510,11 @@ export default function CategoriesPage() {
           {filteredCategories.map((category, index) => {
             const isPersonal = categoryIsPersonal(category);
             const tones = [
-              "bg-emerald-50 text-emerald-700",
-              "bg-sky-50 text-sky-700",
-              "bg-violet-50 text-violet-700",
-              "bg-amber-50 text-amber-700",
-              "bg-rose-50 text-rose-700",
+              "bg-positive-surface text-positive",
+              "bg-info-surface text-info",
+              "bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300",
+              "bg-warning-surface text-warning",
+              "bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-300",
             ];
             const tone = tones[index % tones.length];
 
@@ -563,7 +563,7 @@ export default function CategoriesPage() {
                       disabled={deletingId === category.id}
                       aria-label={`Delete ${category.name}`}
                       title={deletingId === category.id ? "Deleting..." : "Delete category"}
-                      className="rounded-lg p-2 text-muted transition hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="rounded-lg p-2 text-muted transition hover:bg-danger-surface hover:text-danger disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </button>

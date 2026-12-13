@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 
 // Import React hooks.
 import { useEffect, useState } from "react";
+import { LogOut, UserRound } from "lucide-react";
 
 // Import authentication functions and the User type.
 import { getCurrentUser, logoutUser } from "@/lib/auth";
@@ -44,8 +45,8 @@ export default function UserProfile() {
   return (
     <div className="flex min-w-0 items-center gap-3">
       {/* Display the user's initial as an avatar. */}
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-background font-semibold text-primary">
-        {user?.name?.charAt(0).toUpperCase() || "A"}
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 font-semibold text-primary">
+        {user?.name?.charAt(0).toUpperCase() || <UserRound className="h-5 w-5" aria-hidden="true" />}
       </div>
 
       {/* Display the user's details and logout button. */}
@@ -60,9 +61,11 @@ export default function UserProfile() {
 
         {/* Execute the logout handler when clicked. */}
         <button
+          type="button"
           onClick={handleLogout}
-          className="mt-2 text-xs font-medium text-red-600 hover:underline"
+          className="mt-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-danger transition hover:bg-danger-surface"
         >
+          <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
           Log out
         </button>
       </div>

@@ -3,13 +3,45 @@
 
 /* SpendWise light theme colour palette */
 :root {
-  --background: #F5F7F6;
-  --foreground: #172B27;
-  --card: #FFFFFF;
-  --primary: #15966B;
-  --muted: #64736D;
-  --border: #E5ECE8;
-  --expense: #D97757;
+  color-scheme: light;
+  --background: #f5f7f6;
+  --foreground: #172b27;
+  --card: #ffffff;
+  --primary: #15966b;
+  --primary-foreground: #ffffff;
+  --muted: #64736d;
+  --border: #e5ece8;
+  --expense: #d97757;
+  --danger: #b42318;
+  --danger-surface: #fef3f2;
+  --positive: #13795b;
+  --positive-surface: #e8f5ef;
+  --info: #176b9a;
+  --info-surface: #eaf4fb;
+  --warning: #9a5b08;
+  --warning-surface: #fff5df;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --background: #101916;
+    --foreground: #e6eee9;
+    --card: #18231f;
+    --primary: #38b987;
+    --primary-foreground: #10251c;
+    --muted: #9aaba3;
+    --border: #2a3933;
+    --expense: #ef9477;
+    --danger: #fda29b;
+    --danger-surface: #3a2221;
+    --positive: #6fd4a5;
+    --positive-surface: #19372b;
+    --info: #8bc8ee;
+    --info-surface: #1b3040;
+    --warning: #f5c46e;
+    --warning-surface: #3b3020;
+  }
 }
 
 /* Make these colours available as Tailwind classes */
@@ -18,9 +50,18 @@
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
   --color-muted: var(--muted);
   --color-border: var(--border);
   --color-expense: var(--expense);
+  --color-danger: var(--danger);
+  --color-danger-surface: var(--danger-surface);
+  --color-positive: var(--positive);
+  --color-positive-surface: var(--positive-surface);
+  --color-info: var(--info);
+  --color-info-surface: var(--info-surface);
+  --color-warning: var(--warning);
+  --color-warning-surface: var(--warning-surface);
 
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
@@ -31,4 +72,5 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  transition: background-color 180ms ease, color 180ms ease;
 }

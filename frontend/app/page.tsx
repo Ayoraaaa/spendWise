@@ -11,7 +11,7 @@ import SummaryCard from "@/components/SummaryCard";
 import TransactionList from "@/components/TransactionList";
 import ExpenseChart from "@/components/ExpenseChart";
 import MonthlyOverviewChart from "@/components/MonthlyOverviewChart";
-import { ArrowDownLeft, ArrowUpRight, Wallet } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, CircleAlert, Wallet } from "lucide-react";
 
 // Import the dashboard API service and response structure.
 import { getDashboard, DashboardData } from "@/lib/dashboard";
@@ -82,24 +82,39 @@ export default function Home() {
     >
       {/* Display a loading message while retrieving dashboard data. */}
       {loading && (
-        <div className="rounded-xl border border-border bg-card p-8 text-center">
-          <p className="text-sm text-muted">
-            Loading your financial dashboard...
-          </p>
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+            {[0, 1, 2].map((item) => (
+              <div key={item} className="h-36 animate-pulse rounded-2xl border border-border bg-card" />
+            ))}
+          </div>
+          <div className="h-80 animate-pulse rounded-2xl border border-border bg-card" />
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+            {[0, 1].map((item) => (
+              <div key={item} className="h-80 animate-pulse rounded-2xl border border-border bg-card" />
+            ))}
+          </div>
         </div>
       )}
 
       {/* Display an error if the dashboard request fails. */}
       {!loading && error && (
         <div
-          className="rounded-xl border border-expense bg-card p-6"
+          className="rounded-2xl border border-red-200 bg-card p-6 shadow-sm"
           role="alert"
         >
-          <h2 className="font-semibold text-foreground">
-            Unable to load dashboard
-          </h2>
+          <div className="flex items-start gap-3">
+            <span className="rounded-xl bg-danger-surface p-2.5 text-danger">
+              <CircleAlert className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div>
+              <h2 className="font-semibold text-foreground">
+                Unable to load dashboard
+              </h2>
 
-          <p className="mt-2 text-sm text-muted">{error}</p>
+              <p className="mt-2 text-sm text-muted">{error}</p>
+            </div>
+          </div>
         </div>
       )}
 

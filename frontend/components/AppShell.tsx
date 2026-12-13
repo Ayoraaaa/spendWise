@@ -28,7 +28,7 @@ export default function AppShell({
               SpendWise · Personal finance
             </p>
             <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground md:text-3xl">
-            {title}
+              {title}
             </h1>
 
             <p className="mt-2 text-sm text-muted md:text-base">{description}</p>

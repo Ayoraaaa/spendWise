@@ -261,7 +261,7 @@ export default function AccountsPage() {
         <button
           type="button"
           onClick={openCreateForm}
-          className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:brightness-95"
+          className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-sm transition hover:brightness-95"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           Add account
@@ -382,7 +382,7 @@ export default function AccountsPage() {
 
           {/* Display form errors */}
           {error && (
-            <p className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{error}</p>
+            <p className="mt-4 rounded-lg bg-danger-surface px-4 py-3 text-sm text-danger" role="alert">{error}</p>
           )}
 
           {/* Form buttons */}
@@ -398,7 +398,7 @@ export default function AccountsPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:brightness-95 disabled:opacity-50"
+              className="rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-sm transition hover:brightness-95 disabled:opacity-50"
             >
               {submitting
                 ? "Saving..."
@@ -421,7 +421,7 @@ export default function AccountsPage() {
 
       {/* Display errors outside the form */}
       {!loading && error && !showForm && (
-        <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
+        <div className="mb-4 rounded-xl border border-danger/20 bg-danger-surface p-4 text-sm text-danger" role="alert">
           {error}
         </div>
       )}
@@ -487,7 +487,7 @@ export default function AccountsPage() {
                     onClick={() => handleDelete(account.id)}
                     disabled={deletingId === account.id}
                     aria-label={`Delete ${account.name}`}
-                    className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-muted transition hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-muted transition hover:bg-danger-surface hover:text-danger disabled:opacity-50"
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                     {deletingId === account.id ? "Deleting..." : "Delete"}

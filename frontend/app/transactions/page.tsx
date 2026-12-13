@@ -281,7 +281,7 @@ export default function TransactionsPage() {
       type="button"
       onClick={openCreateForm}
       disabled={accounts.length === 0 || categories.length === 0}
-      className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:brightness-95 disabled:opacity-50"
+      className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-sm transition hover:brightness-95 disabled:opacity-50"
     >
       <Plus className="h-4 w-4" aria-hidden="true" />
       Add transaction
@@ -447,7 +447,7 @@ export default function TransactionsPage() {
 
       {/* Display form errors */}
       {error && (
-        <p className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{error}</p>
+        <p className="mt-4 rounded-lg bg-danger-surface px-4 py-3 text-sm text-danger" role="alert">{error}</p>
       )}
 
       {/* Form buttons */}
@@ -463,7 +463,7 @@ export default function TransactionsPage() {
         <button
           type="submit"
           disabled={submitting || accounts.length === 0 || availableCategories.length === 0}
-          className="rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:brightness-95 disabled:opacity-50"
+          className="rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-sm transition hover:brightness-95 disabled:opacity-50"
         >
           {submitting
             ? "Saving..."
@@ -488,7 +488,7 @@ export default function TransactionsPage() {
 
   {/* Display errors outside the form */}
   {!loading && error && !showForm && (
-    <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
+    <div className="mb-4 rounded-xl border border-danger/20 bg-danger-surface p-4 text-sm text-danger" role="alert">
       {error}
     </div>
   )}
@@ -557,7 +557,7 @@ export default function TransactionsPage() {
                         className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
                           transaction.type === "income"
                             ? "bg-primary/10 text-primary"
-                            : "bg-orange-50 text-expense"
+                            : "bg-warning-surface text-expense"
                         }`}
                       >
                         {transaction.type === "income" ? (
@@ -614,7 +614,7 @@ export default function TransactionsPage() {
                         disabled={deletingId === transaction.id}
                         aria-label={`Delete ${transaction.description || "transaction"}`}
                         title={deletingId === transaction.id ? "Deleting..." : "Delete transaction"}
-                        className="rounded-lg p-2 text-muted transition hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+                        className="rounded-lg p-2 text-muted transition hover:bg-danger-surface hover:text-danger disabled:opacity-50"
                       >
                         {deletingId === transaction.id ? (
                           <span className="text-xs">…</span>
