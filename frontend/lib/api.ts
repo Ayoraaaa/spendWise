@@ -1,5 +1,6 @@
 
 // Define the reusable API request function for SpendWise.
+import { clearSessionStorage, getSessionToken } from "@/lib/auth";
 
 // Define the structure of a possible API error response.
 interface ApiErrorResponse {
@@ -21,7 +22,7 @@ export async function apiRequest<T>(
   }
 
   // Retrieve the session token from the current browser tab.
-  const token = sessionStorage.getItem("sessionToken");
+  const token = getSessionToken();
 
   // Require an authenticated session for these API requests.
   if (!token) {
@@ -47,8 +48,7 @@ export async function apiRequest<T>(
 
   // Clear local session information if authentication has expired.
   if (response.status === 401) {
-    sessionStorage.removeItem("sessionToken");
-    sessionStorage.removeItem("user");
+    clearSessionStorage();
 
     throw new Error("Your session has expired. Please log in again.");
   }
