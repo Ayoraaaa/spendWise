@@ -6,10 +6,26 @@ export interface User {
   email: string;
 }
 
+// Retrieve a session token from the browser location used when it was created.
+export function getSessionToken(): string | null {
+  return (
+    sessionStorage.getItem("sessionToken") ||
+    localStorage.getItem("sessionToken")
+  );
+}
+
+// Clear session data from both supported browser storage locations.
+export function clearSessionStorage(): void {
+  sessionStorage.removeItem("sessionToken");
+  sessionStorage.removeItem("user");
+  localStorage.removeItem("sessionToken");
+  localStorage.removeItem("user");
+}
+
 // Check whether the current session token is valid.
 export async function getCurrentUser(): Promise<User | null> {
   // Retrieve the session token saved after login.
-  const token = sessionStorage.getItem("sessionToken");
+  const token = getSessionToken();
 
   // If there is no token, the user is not logged in.
   if (!token) {
@@ -30,6 +46,7 @@ export async function getCurrentUser(): Promise<User | null> {
 
     // If the backend rejects the token, return no user.
     if (!response.ok) {
+      clearSessionStorage();
       return null;
     }
 
@@ -49,7 +66,7 @@ export async function getCurrentUser(): Promise<User | null> {
 // End the current user's login session.
 export async function logoutUser(): Promise<void> {
   // Retrieve the session token stored after login.
-  const token = sessionStorage.getItem("sessionToken");
+  const token = getSessionToken();
 
   try {
     // Get the backend API address.
@@ -67,8 +84,7 @@ export async function logoutUser(): Promise<void> {
     }
   } finally {
     // Clear the locally stored session information.
-    sessionStorage.removeItem("sessionToken");
-    sessionStorage.removeItem("user");
+    clearSessionStorage();
   }
 }
 

@@ -1,4 +1,3 @@
-
 package handlers
 
 import (
@@ -24,8 +23,9 @@ type RegisterRequest struct {
 
 // LoginRequest represents the credentials submitted by a user.
 type LoginRequest struct {
-    Email    string `json:"email" binding:"required,email"`
-    Password string `json:"password" binding:"required"`
+	Email      string `json:"email" binding:"required,email"`
+	Password   string `json:"password" binding:"required"`
+	RememberMe bool   `json:"remember_me"`
 }
 
 // Register handles requests to create a new SpendWise user.
@@ -74,9 +74,9 @@ func Register(db *pgxpool.Pool) gin.HandlerFunc {
 
 		// Insert the new user and return their public details.
 		var user struct {
-			ID        string `json:"id"`
-			Name      string `json:"name"`
-			Email     string `json:"email"`
+			ID        string    `json:"id"`
+			Name      string    `json:"name"`
+			Email     string    `json:"email"`
 			CreatedAt time.Time `json:"created_at"`
 		}
 
@@ -91,27 +91,27 @@ func Register(db *pgxpool.Pool) gin.HandlerFunc {
 		).Scan(&user.ID, &user.Name, &user.Email, &user.CreatedAt)
 
 		// Check whether the database operation failed.
-			if err != nil {
+		if err != nil {
 
-				// Print the actual error in the backend terminal for debugging.
-				log.Printf("Registration database error: %v", err)
+			// Print the actual error in the backend terminal for debugging.
+			log.Printf("Registration database error: %v", err)
 
-				var pgErr *pgconn.PgError
+			var pgErr *pgconn.PgError
 
-				// Check whether the error is caused by an existing email.
-				if errors.As(err, &pgErr) && pgErr.Code == "23505" {
-					c.JSON(http.StatusConflict, gin.H{
-						"error": "An account with this email already exists",
-					})
-					return
-				}
-
-				// Return a generic error without exposing database details.
-				c.JSON(http.StatusInternalServerError, gin.H{
-					"error": "Could not create user",
+			// Check whether the error is caused by an existing email.
+			if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+				c.JSON(http.StatusConflict, gin.H{
+					"error": "An account with this email already exists",
 				})
 				return
 			}
+
+			// Return a generic error without exposing database details.
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"error": "Could not create user",
+			})
+			return
+		}
 
 		// Return the new user's details without exposing the password hash.
 		c.JSON(http.StatusCreated, gin.H{
@@ -123,59 +123,59 @@ func Register(db *pgxpool.Pool) gin.HandlerFunc {
 
 // Login handles login requests from existing SpendWise users.
 func Login(db *pgxpool.Pool) gin.HandlerFunc {
-    return func(c *gin.Context) {
+	return func(c *gin.Context) {
 
-        // Create a variable to hold the submitted login details.
-        var request LoginRequest
+		// Create a variable to hold the submitted login details.
+		var request LoginRequest
 
-        // Validate the incoming JSON request.
-        if err := c.ShouldBindJSON(&request); err != nil {
-            c.JSON(http.StatusBadRequest, gin.H{
-                "error": "Please provide a valid email and password",
-            })
-            return
-        }
+		// Validate the incoming JSON request.
+		if err := c.ShouldBindJSON(&request); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{
+				"error": "Please provide a valid email and password",
+			})
+			return
+		}
 
-        // Normalize the email before searching the database.
-        request.Email = strings.ToLower(strings.TrimSpace(request.Email))
+		// Normalize the email before searching the database.
+		request.Email = strings.ToLower(strings.TrimSpace(request.Email))
 
-        // Store the user's details retrieved from PostgreSQL.
-        var user struct {
-            ID           string
-            Name         string
-            Email        string
-            PasswordHash string
-        }
+		// Store the user's details retrieved from PostgreSQL.
+		var user struct {
+			ID           string
+			Name         string
+			Email        string
+			PasswordHash string
+		}
 
-        // Find the user using their registered email address.
-        err := db.QueryRow(
-            c.Request.Context(),
-            `SELECT id, name, email, password_hash
+		// Find the user using their registered email address.
+		err := db.QueryRow(
+			c.Request.Context(),
+			`SELECT id, name, email, password_hash
              FROM users
              WHERE email = $1`,
-            request.Email,
-        ).Scan(
-            &user.ID,
-            &user.Name,
-            &user.Email,
-            &user.PasswordHash,
-        )
+			request.Email,
+		).Scan(
+			&user.ID,
+			&user.Name,
+			&user.Email,
+			&user.PasswordHash,
+		)
 
-        // Return a generic error if the account does not exist.
-        if err != nil {
-            c.JSON(http.StatusUnauthorized, gin.H{
-                "error": "Invalid email or password",
-            })
-            return
-        }
+		// Return a generic error if the account does not exist.
+		if err != nil {
+			c.JSON(http.StatusUnauthorized, gin.H{
+				"error": "Invalid email or password",
+			})
+			return
+		}
 
-        // Compare the submitted password with the stored bcrypt hash.
-        if err := services.CheckPassword(request.Password, user.PasswordHash); err != nil {
-            c.JSON(http.StatusUnauthorized, gin.H{
-                "error": "Invalid email or password",
-            })
-            return
-        }
+		// Compare the submitted password with the stored bcrypt hash.
+		if err := services.CheckPassword(request.Password, user.PasswordHash); err != nil {
+			c.JSON(http.StatusUnauthorized, gin.H{
+				"error": "Invalid email or password",
+			})
+			return
+		}
 
 		// Generate a secure random session token.
 		sessionToken, err := services.GenerateSessionToken()
@@ -189,12 +189,13 @@ func Login(db *pgxpool.Pool) gin.HandlerFunc {
 		// Hash the session token before storing it in PostgreSQL.
 		tokenHash := services.HashSessionToken(sessionToken)
 
-		// Set the session expiry to 24 days from now.
-		expiresAt := time.Now().Add(24 * 24 * time.Hour)
+		// Use a longer-lived session when "Remember me" is selected.
+		expiresAt := time.Now().Add(24 * time.Hour)
+		if request.RememberMe {
+			expiresAt = time.Now().Add(30 * 24 * time.Hour)
+		}
 
-
-
-				// Insert the new session into PostgreSQL.
+		// Insert the new session into PostgreSQL.
 		_, err = db.Exec(
 			c.Request.Context(),
 			`INSERT INTO sessions (user_id, token_hash, expires_at)
@@ -212,7 +213,7 @@ func Login(db *pgxpool.Pool) gin.HandlerFunc {
 			return
 		}
 
-        // Return the session token and authenticated user's public details.
+		// Return the session token and authenticated user's public details.
 		c.JSON(http.StatusOK, gin.H{
 			"message": "Login successful",
 
@@ -230,6 +231,7 @@ func Login(db *pgxpool.Pool) gin.HandlerFunc {
 	}
 
 }
+
 // Me returns the details of the currently authenticated user.
 func Me(db *pgxpool.Pool) gin.HandlerFunc {
 	return func(c *gin.Context) {
@@ -276,7 +278,6 @@ func Me(db *pgxpool.Pool) gin.HandlerFunc {
 	}
 }
 
-
 // Logout handles requests to end the user's current login session.
 func Logout(db *pgxpool.Pool) gin.HandlerFunc {
 	return func(c *gin.Context) {
@@ -312,5 +313,3 @@ func Logout(db *pgxpool.Pool) gin.HandlerFunc {
 		})
 	}
 }
-
-

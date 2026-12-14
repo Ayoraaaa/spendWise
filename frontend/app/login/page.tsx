@@ -2,7 +2,7 @@
 "use client";
 
 // Import React state and form event types.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 
 // Import Next.js navigation and image components.
@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 
 // Import icons.
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
+import { getCurrentUser } from "@/lib/auth";
 
 // Define the structure of a successful login response.
 interface LoginResponse {
@@ -35,10 +36,19 @@ export default function LoginPage() {
   // Store the entered email and password.
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(true);
 
   // Track loading and error states.
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+
+  useEffect(() => {
+    getCurrentUser().then((user) => {
+      if (user) {
+        router.replace("/");
+      }
+    });
+  }, [router]);
 
   // Handle login form submission.
   const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
@@ -71,6 +81,7 @@ export default function LoginPage() {
         body: JSON.stringify({
           email: email,
           password: password,
+          remember_me: rememberMe,
         }),
       });
 
@@ -85,11 +96,13 @@ export default function LoginPage() {
       // Treat the successful response as our login response structure.
       const loginData = data as LoginResponse;
 
-      // Temporarily store the session token in this browser tab.
-      sessionStorage.setItem("sessionToken", loginData.token);
-
-      // Store the authenticated user's public details.
-      sessionStorage.setItem("user", JSON.stringify(loginData.user));
+      // Persist the token only when the user selects "Remember me".
+      const storage = rememberMe ? localStorage : sessionStorage;
+      storage.setItem("sessionToken", loginData.token);
+      storage.setItem("user", JSON.stringify(loginData.user));
+      const otherStorage = rememberMe ? sessionStorage : localStorage;
+      otherStorage.removeItem("sessionToken");
+      otherStorage.removeItem("user");
 
       // Redirect the user to the dashboard.
       router.push("/");
@@ -200,6 +213,17 @@ export default function LoginPage() {
               </button>
             </div>
           </div>
+
+          {/* Remember this browser */}
+          <label className="flex cursor-pointer items-center gap-3 text-sm text-foreground">
+            <input
+              type="checkbox"
+              checked={rememberMe}
+              onChange={(event) => setRememberMe(event.target.checked)}
+              className="h-4 w-4 rounded border-border accent-primary"
+            />
+            Remember me
+          </label>
 
           {/* Display backend or network errors */}
           {errorMessage && (
