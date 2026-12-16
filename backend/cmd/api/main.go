@@ -3,6 +3,7 @@ package main
 import (
 	"log"
 	"net/http"
+	"os"
 
 	"spendwise/backend/internal/database"
 	"spendwise/backend/internal/handlers"
@@ -27,18 +28,24 @@ func main() {
 	// Create Gin router
 	router := gin.Default()
 
-	// Configure CORS to allow requests from the SpendWise frontend.
+	// Read the deployed frontend URL from the environment.
+	frontendURL := os.Getenv("FRONTEND_URL")
+
+	// Always allow the local frontend during development.
+	allowedOrigins := []string{"http://localhost:3000"}
+
+	// Add the deployed Vercel frontend URL when configured.
+	if frontendURL != "" {
+		allowedOrigins = append(allowedOrigins, frontendURL)
+	}
+
+	// Configure CORS for local and deployed frontend requests.
 	router.Use(cors.New(cors.Config{
-		// Allow requests from our local Next.js frontend.
-		AllowOrigins: []string{"http://localhost:3000"},
-
-		// Specify the HTTP methods our frontend can use.
+		AllowOrigins: allowedOrigins,
 		AllowMethods: []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
-
-		// Allow the headers needed for API requests and authentication.
 		AllowHeaders: []string{"Origin", "Content-Type", "Authorization"},
 	}))
-
+	
 	// Create a route group for authentication endpoints.
 	authRoutes := router.Group("/api/auth")
 
@@ -167,8 +174,17 @@ func main() {
 		})
 	})
 
-	// Start server
-	if err := router.Run(":8080"); err != nil {
+	// Read the port assigned by Render.
+	port := os.Getenv("PORT")
+
+	// Use port 8080 when running locally.
+	if port == "" {
+		port = "8080"
+	}
+
+	// Start the API server on the configured port.
+	if err := router.Run(":" + port); err != nil {
 		log.Fatalf("Server failed to start: %v", err)
 	}
+
 }
