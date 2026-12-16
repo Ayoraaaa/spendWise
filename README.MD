@@ -61,13 +61,6 @@ The frontend communicates with the backend through REST APIs, while the backend 
 For more details, refer to the [System Architecture Documentation](docs/system-architecture.md).
 
 
-## 🗺️ Database Entity Relationship Diagram (ERD)
-
-The following diagram illustrates the database structure of SpendWise, including the six main tables and their relationships.
-
-<p align="center">
-  <img src="docs/Spendwise - Database ER diagram copy.png" alt="SpendWise Database ER Diagram" width="850" />
-</p>
 
 ## 📚 Project Documentation
 
