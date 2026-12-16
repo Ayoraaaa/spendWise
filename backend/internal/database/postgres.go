@@ -1,4 +1,3 @@
-
 package database
 
 import (
@@ -13,8 +12,9 @@ import (
 
 func ConnectDB() (*pgxpool.Pool, error) {
 
-	// Load environment variables from .env
-	if err := godotenv.Load(); err != nil {
+	// Load local environment variables when a .env file exists.
+	// On Render, environment variables are provided by the hosting platform.
+	if err := godotenv.Load(); err != nil && !os.IsNotExist(err) {
 		return nil, fmt.Errorf("error loading .env file: %w", err)
 	}
 
